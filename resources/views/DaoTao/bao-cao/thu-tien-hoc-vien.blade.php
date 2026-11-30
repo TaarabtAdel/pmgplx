@@ -149,7 +149,7 @@
                                             <td>{{ NgayVn::format($hv->NgaySinh, 'yyyymmdd') }}</td>
                                             <td>{{ $hv->SoCMT }}</td>
                                             <td>{{ $hv->SoHoSo }}</td>
-                                            <td>{{ $hv->HangGPLX }}</td>
+                                            <td>{{ \App\Models\DaoTao\ThuTienHocVien::hangDaoTaoTuHoSo($hv) ?: '—' }}</td>
                                             <td>@if ($hv->da_co)<span class="badge badge-secondary">Đã có</span>@endif</td>
                                         </tr>
                                     @endforeach

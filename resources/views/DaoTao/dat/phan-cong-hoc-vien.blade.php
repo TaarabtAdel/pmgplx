@@ -327,7 +327,7 @@
                                                     —
                                                 @endif
                                             </td>
-                                            <td>{{ $row->HangGPLX }}</td>
+                                            <td>{{ \App\Support\DaoTao\HangSatHachMatch::hangDaoTaoInAn($row->HangDaoTao ?? null, $row->HangGPLX ?? null) ?: '—' }}</td>
                                         </tr>
                                     @empty
                                         <tr>

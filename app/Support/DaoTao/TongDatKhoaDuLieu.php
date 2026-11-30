@@ -43,13 +43,14 @@ final class TongDatKhoaDuLieu
         $violations = $ctx['violationsById'];
 
         $tenKhoa = '';
-        $hangChinh = '';
+        $hangTuPhien = '';
         if ($sessions->isNotEmpty()) {
             $tenKhoa = trim((string) ($sessions->first()->TenKhoaHoc ?? ''));
-            $hangChinh = trim((string) ($sessions->first()->LoaiKhoaHoc ?? ''));
+            $hangTuPhien = trim((string) ($sessions->first()->LoaiKhoaHoc ?? ''));
         }
 
         $khoa = KhoaHoc::query()->find($maKhoa);
+        $hangChinh = HangSatHachMatch::tuKhoaHoc($khoa, $hangTuPhien !== '' ? $hangTuPhien : null);
         $ngayKg = $khoa?->NgayKG?->format('Y-m-d');
         $ngayBg = $khoa?->NgayBG?->format('Y-m-d');
         if ($ngayKg === null && $sessions->isNotEmpty()) {
@@ -69,7 +70,9 @@ final class TongDatKhoaDuLieu
             if ($maHv === '') {
                 continue;
             }
-            $hang = trim((string) ($session->LoaiKhoaHoc ?? '')) ?: '—';
+            $hang = HangSatHachMatch::chuanHoaHangDaoTao(
+                trim((string) ($session->LoaiKhoaHoc ?? ''))
+            ) ?: '—';
             $key = $maHv."\0".$hang;
             $dat = DatDSPhienKiemTra::datPhien($violations, (int) $session->Id);
             $gio = (float) ($session->ThoiGianThucHanhGio ?? 0);

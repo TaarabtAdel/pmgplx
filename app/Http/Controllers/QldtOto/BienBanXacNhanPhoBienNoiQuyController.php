@@ -30,7 +30,7 @@ class BienBanXacNhanPhoBienNoiQuyController extends Controller
         $hocVien = [];
         if ($khoa instanceof KhoaHoc) {
             $hocVien = QuyetDinhHocVienForm::hocVien($khoa);
-            $hang = BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null);
+            $hang = BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa);
             $goiY = array_slice($hocVien, 0, 3);
             while (count($goiY) < 3) {
                 $goiY[] = ['ma_dk' => '', 'ho_ten' => '', 'ngay_sinh' => '', 'so_cmnd' => '', 'noi_cu_tru' => ''];
@@ -44,7 +44,7 @@ class BienBanXacNhanPhoBienNoiQuyController extends Controller
                 'dia_diem' => BienBanXacNhanPhoBienNoiQuyDocx::DIA_DIEM_MAC_DINH,
                 'lop_mo_ta' => BienBanXacNhanPhoBienNoiQuyDocx::lopMoTaMacDinh($hang),
                 'khoa_so' => BaoCaoDangKyKhoaHoc::soKhoaTuTen($khoa->TenKH) ?? '',
-                'hang_hoa' => BienBanXacNhanPhoBienNoiQuyDocx::hangHoaTuMa($khoa->HangGPLX ?? null),
+                'hang_hoa' => BienBanXacNhanPhoBienNoiQuyDocx::hangHoaTuMa($hang),
                 'hang_rieng' => $hang,
                 'xung_ddt' => BienBanXacNhanPhoBienNoiQuyDocx::XUNG[0],
                 'ten_ddt' => BienBanXacNhanPhoBienNoiQuyDocx::TEN_DDT_MAC_DINH,

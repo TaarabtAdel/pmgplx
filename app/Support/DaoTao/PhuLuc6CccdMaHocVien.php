@@ -51,6 +51,7 @@ final class PhuLuc6CccdMaHocVien
                     'n.SoCMT',
                     'n.SO_CMND_CU',
                     'h.HangGPLX',
+                    'h.HangDaoTao',
                 ])
                 ->orderByDesc('n.MaDK')
                 ->get();
@@ -85,7 +86,10 @@ final class PhuLuc6CccdMaHocVien
                     'ma_hoc_vien' => (string) $n->MaDK,
                     'ho_ten' => $hoTen,
                     'ngay_sinh' => self::ngaySinhYmd($n->NgaySinh),
-                    'hang' => trim((string) ($n->HangGPLX ?? '')),
+                    'hang' => HangSatHachMatch::hangDaoTaoInAn(
+                        isset($n->HangDaoTao) ? (string) $n->HangDaoTao : null,
+                        isset($n->HangGPLX) ? (string) $n->HangGPLX : null,
+                    ),
                     'loi' => '',
                 ];
             }

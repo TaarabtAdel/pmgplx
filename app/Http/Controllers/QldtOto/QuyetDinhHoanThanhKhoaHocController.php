@@ -44,7 +44,7 @@ class QuyetDinhHoanThanhKhoaHocController extends Controller
             if (! $khoa instanceof KhoaHoc) {
                 continue;
             }
-            $hang = BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null);
+            $hang = BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa);
             $hocVien = BaoCaoDeNghiSatHachData::hocVien((string) $khoa->MaKH);
             SoCcnPmGplxBanCu::ganSoCcnTuPmBanCu((string) $khoa->MaKH, $hocVien);
             foreach ($hocVien as &$hv) {

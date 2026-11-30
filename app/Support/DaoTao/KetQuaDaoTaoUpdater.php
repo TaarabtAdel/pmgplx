@@ -148,7 +148,10 @@ class KetQuaDaoTaoUpdater
             $gioMayChu = (float) ($dat['gio'] ?? 0);
             $kmMayChu = (float) ($dat['km'] ?? 0);
 
-            $hang = strtoupper(trim((string) ($hoSo->HangGPLX ?? '')));
+            $hang = HangSatHachMatch::hangDaoTaoInAn(
+                isset($hoSo->HangDaoTao) ? (string) $hoSo->HangDaoTao : null,
+                isset($hoSo->HangGPLX) ? (string) $hoSo->HangGPLX : null,
+            );
             $nhom = self::nhomHang($hang);
 
             $g = self::asNumber($record['tg_thuc_hanh_hinh'] ?? null);
@@ -321,10 +324,10 @@ class KetQuaDaoTaoUpdater
 
     public static function nhomHang(string $hang): string
     {
-        $hang = strtoupper(trim($hang));
-        $hang = str_replace([' ', '.', '-'], '', $hang);
+        $mapped = HangSatHachMatch::chuanHoaHangDaoTao($hang);
+        $hang = strtoupper(str_replace([' ', '.', '-'], '', $mapped !== '' ? $mapped : $hang));
 
-        if ($hang === 'B11') {
+        if ($hang === 'B01' || $hang === 'B11') {
             return self::NHOM_B_TU_DONG;
         }
 

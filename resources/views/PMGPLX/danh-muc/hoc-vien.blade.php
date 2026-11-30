@@ -620,29 +620,35 @@
 })(jQuery);
 </script>
 <script>
-    $('#filter_ma_kh').select2({
-        theme: 'bootstrap4',
-        placeholder: 'Tìm khóa học...',
-        allowClear: true,
-        width: '100%',
-        dropdownParent: $('#filter_ma_kh').closest('.form-group'),
-        language: {
-            noResults: function () { return 'Không tìm thấy khóa học'; }
-        }
-    });
+(function ($) {
+    $(function () {
+        $('#filter_ma_kh').select2({
+            theme: 'bootstrap4',
+            placeholder: 'Tìm khóa học...',
+            allowClear: true,
+            width: '100%',
+            dropdownParent: $('#filter_ma_kh').closest('.form-group'),
+            language: {
+                noResults: function () { return 'Không tìm thấy khóa học'; }
+            }
+        });
 
+        $('#filter_sale').select2({
+            theme: 'bootstrap4',
+            placeholder: 'Chọn Sale...',
+            allowClear: true,
+            width: '100%',
+            dropdownParent: $('#filter_sale').closest('.form-group'),
+            language: {
+                noResults: function () { return 'Không tìm thấy Sale'; }
+            }
+        });
+    });
+})(jQuery);
+</script>
+<script>
     @include('PMGPLX.danh-muc.partials.hoc-vien-xuat-excel-scripts')
 
-    $('#filter_sale').select2({
-        theme: 'bootstrap4',
-        placeholder: 'Chọn Sale...',
-        allowClear: true,
-        width: '100%',
-        dropdownParent: $('#filter_sale').closest('.form-group'),
-        language: {
-            noResults: function () { return 'Không tìm thấy Sale'; }
-        }
-    });
 
     @if (session('success'))
         alert(@json(session('success')));

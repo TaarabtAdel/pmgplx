@@ -107,12 +107,14 @@ final class PhuLuc5DatDemHocVien
 
     private static function chuongHang(string $hang): string
     {
-        $h = strtoupper(str_replace(' ', '', $hang));
+        $mapped = HangSatHachMatch::chuanHoaHangDaoTao($hang);
+        $h = strtoupper(str_replace([' ', '.', '-'], '', $mapped !== '' ? $mapped : $hang));
 
+        // dem['B'] / dem['B.01'] theo HangDT (B ↔ GPLX B1, B.01 ↔ GPLX B11).
         return match (true) {
-            $h === 'B' || $h === 'B1' || str_contains($h, 'TUDONG') || $h === 'B11' => 'b_tu_dong',
-            $h === 'B.01' || $h === 'B01' || $h === 'B2' => 'b_co_khi',
-            str_starts_with($h, 'C1') => 'c1',
+            $h === 'B' || $h === 'B1' => 'b_tu_dong',
+            $h === 'B01' || $h === 'B11' || $h === 'B2' || str_contains($h, 'TUDONG') => 'b_co_khi',
+            str_starts_with($h, 'C1') || str_starts_with($h, 'C') => 'c1',
             default => 'khac',
         };
     }

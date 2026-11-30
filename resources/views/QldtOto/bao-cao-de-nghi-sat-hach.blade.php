@@ -91,7 +91,7 @@
                             <input type="text" class="form-control form-control-sm" id="khoa_lop" name="khoa_lop" value="{{ $v('khoa_lop') }}" maxlength="50">
                         </div>
                         <div class="form-group col-md-2">
-                            <label for="hang">Hạng GPLX</label>
+                            <label for="hang">Hạng ĐT</label>
                             <input type="text" class="form-control form-control-sm" id="hang" name="hang" value="{{ $v('hang') }}" maxlength="40">
                         </div>
                         <div class="form-group col-md-2">

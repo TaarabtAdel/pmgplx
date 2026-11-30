@@ -50,7 +50,7 @@ class KeHoachDaoTaoController extends Controller
 
             $dangSd = KeHoachDaoTaoDocx::demGvXeDangSuDung();
             $cfgHang = config('qldt_oto_ke_hoach_dao_tao.'.$hang, []);
-            $hangHt = (string) ($cfgHang['hang_hien_thi'] ?? BaoCaoDangKyKhoaHoc::nhanHangGplx($khoa->HangGPLX ?? null));
+            $hangHt = (string) ($cfgHang['hang_hien_thi'] ?? BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa));
 
             $formMeta = [
                 'ma_kh' => $maKh,

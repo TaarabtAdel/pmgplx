@@ -87,7 +87,7 @@ final class BaoCaoDeNghiSatHachData
             'so_bc' => '',
             'ngay_bao_cao' => now()->format('Y-m-d'),
             'kinh_gui' => self::KINH_GUI_MAC_DINH,
-            'hang' => BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null),
+            'hang' => BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa),
             'khoa_lop' => trim((string) ($khoa->TenKH ?? '')) ?: (string) $khoa->MaKH,
             'so_vao_hoc' => max($tongHocVien, (int) ($khoa->TongSoHV ?? 0)),
             'ngay_sh' => $khoa->NgaySH ? Carbon::parse($khoa->NgaySH)->format('Y-m-d') : '',

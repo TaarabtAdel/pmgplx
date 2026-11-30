@@ -13,7 +13,7 @@
     <h6 class="small font-weight-bold mb-2 mt-3">
         Xem trước lịch TH trên file
         @if ($laB01)
-            (mẫu <strong>THUC HANH B11</strong> — hạng <strong>B số tự động</strong>)
+            (mẫu <strong>THUC HANH B.01</strong> — hạng <strong>B số tự động</strong>)
         @else
             (mẫu hạng <strong>C</strong>)
         @endif

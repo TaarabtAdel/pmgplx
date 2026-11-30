@@ -32,7 +32,7 @@ class ThongBaoTapTrungThucHanhController extends Controller
                 'ma_kh' => (string) $khoa->MaKH,
                 'so_tb' => '',
                 'ngay_thong_bao' => now()->format('Y-m-d'),
-                'hang' => BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null),
+                'hang' => BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa),
                 'khoa_so' => BaoCaoDangKyKhoaHoc::soKhoaTuTen($khoa->TenKH) ?? '',
                 'buoi' => ThongBaoTapTrungThucHanhDocx::BUOI[0],
                 'gio' => '06h',

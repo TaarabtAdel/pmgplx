@@ -2,7 +2,6 @@
 
 namespace App\Support\QldtOto;
 
-use App\Support\DaoTao\PhuLuc6DatBaoCao;
 use App\Support\DaoTao\TongDatKhoaDuLieu;
 use App\Support\QldtOto\KtmChiTiet\DocSheet;
 use Carbon\Carbon;
@@ -98,9 +97,13 @@ final class TongDatKhoaExcel
                 $sheet->setCellValue('A'.$r, $hv['stt']);
                 $sheet->setCellValue('B'.$r, $hv['ma_hoc_vien']);
                 $sheet->setCellValue('C'.$r, $hv['ho_ten']);
-                $ngaySinh = PhuLuc6DatBaoCao::excelNgaySinh($hv['ngay_sinh'] ?? null);
-                if ($ngaySinh !== null) {
-                    $sheet->setCellValue('E'.$r, $ngaySinh);
+                $ngaySinhStr = self::ngaySinhHienThi($hv['ngay_sinh'] ?? null);
+                if ($ngaySinhStr !== '') {
+                    $sheet->setCellValueExplicit(
+                        'E'.$r,
+                        $ngaySinhStr,
+                        \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+                    );
                 }
                 $sheet->setCellValue('H'.$r, TongDatKhoaDuLieu::chuoiGio((float) $hv['tong_gio']));
                 $sheet->setCellValue('J'.$r, TongDatKhoaDuLieu::chuoiKm((float) $hv['tong_km']));
@@ -116,14 +119,21 @@ final class TongDatKhoaExcel
 
     private static function capNhatNgayDauTrang(Worksheet $sheet, Carbon $ngay): void
     {
-        $text = 'Quảng Trị, Ngày '.$ngay->day.' tháng '.$ngay->month.' năm '.$ngay->year;
-        foreach (['F1', 'G1', 'H1'] as $coord) {
-            if (DocSheet::cellStr($sheet, $coord) !== '') {
-                $sheet->setCellValue($coord, $text);
-                return;
-            }
+        $dongNgay = 'Quảng Trị, Ngày '.$ngay->day.' tháng '.$ngay->month.' năm '.$ngay->year;
+        $tieuNgu = "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n--------------------------------\n".$dongNgay;
+        $sheet->setCellValue('F1', $tieuNgu);
+    }
+
+    private static function ngaySinhHienThi(mixed $ymd): string
+    {
+        if ($ymd === null || $ymd === '') {
+            return '';
         }
-        $sheet->setCellValue('F1', $text);
+        try {
+            return Carbon::parse((string) $ymd)->format('d/m/Y');
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     private static function timHangXacNhan(Worksheet $sheet): ?int

@@ -97,20 +97,11 @@ final class DanhSachHocSinhLaiXeHocVien
         };
     }
 
-    /** Hạng trên dòng tiêu đề (vd. «HẠNG B»). */
+    /** Hạng trên dòng tiêu đề / in ấn: ưu tiên HangDT (B, B.01), không in B1/B11. */
     public static function hangTieuDe(?string $hangGplx, ?string $hangDt): string
     {
-        $gplx = mb_strtoupper(trim((string) $hangGplx));
-        if ($gplx !== '') {
-            if (str_starts_with($gplx, 'B')) {
-                return 'B';
-            }
+        $hang = \App\Support\DaoTao\HangSatHachMatch::hangDaoTaoInAn($hangDt, $hangGplx);
 
-            return $gplx;
-        }
-
-        $dt = mb_strtoupper(trim((string) $hangDt));
-
-        return $dt !== '' ? $dt : 'B';
+        return $hang !== '' ? $hang : 'B';
     }
 }

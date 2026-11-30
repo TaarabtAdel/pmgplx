@@ -73,15 +73,17 @@ class DanhSachKhoaHocBanCuController extends Controller
     public function store(Request $request, KhoaHocBanCuTaoMoi $taoMoi): RedirectResponse
     {
         $validated = $request->validate([
-            'ma_kh' => ['required', 'string', 'max:50'],
-            'ten_kh' => ['required', 'string', 'max:255'],
+            'ma_kh' => ['required', 'string', 'max:13'],
+            'ten_kh' => ['required', 'string', 'max:50'],
             'hang_gplx' => ['nullable', 'string', 'max:20'],
             'hang_dt' => ['nullable', 'string', 'max:20'],
             'ngay_kg' => ['nullable', 'date'],
             'ngay_bg' => ['nullable', 'date'],
         ], [
             'ma_kh.required' => 'Nhập mã khoá (bản cũ không tự sinh mã).',
+            'ma_kh.max' => 'Mã khoá tối đa 13 ký tự (cột MaKH bản cũ).',
             'ten_kh.required' => 'Nhập tên khoá.',
+            'ten_kh.max' => 'Tên khoá tối đa 50 ký tự.',
         ]);
 
         $validated['trang_thai'] = $request->has('trang_thai');

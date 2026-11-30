@@ -43,10 +43,10 @@ final class LichHocLyThuyetThucHanhLichNgay
     {
         $modes = NguoiLXHoSo::query()
             ->where('MaKhoaHoc', $khoa->MaKH)
-            ->selectRaw('HangGPLX, COUNT(*) as c')
-            ->groupBy('HangGPLX')
+            ->selectRaw('COALESCE(NULLIF(LTRIM(RTRIM(HangDaoTao)), \'\'), HangGPLX) as HangIn, COUNT(*) as c')
+            ->groupByRaw('COALESCE(NULLIF(LTRIM(RTRIM(HangDaoTao)), \'\'), HangGPLX)')
             ->orderByDesc('c')
-            ->pluck('HangGPLX')
+            ->pluck('HangIn')
             ->map(fn ($h) => self::chuanHoaHangTuGplx((string) $h))
             ->filter()
             ->unique()
@@ -54,7 +54,8 @@ final class LichHocLyThuyetThucHanhLichNgay
             ->all();
 
         if ($modes === []) {
-            $modes = [self::HANG_C];
+            $fromKhoa = self::chuanHoaHangTuGplx(\App\Support\DaoTao\HangSatHachMatch::tuKhoaHoc($khoa));
+            $modes = $fromKhoa !== null ? [$fromKhoa] : [self::HANG_C];
         }
 
         return $modes;
@@ -62,14 +63,18 @@ final class LichHocLyThuyetThucHanhLichNgay
 
     public static function chuanHoaHangTuGplx(string $hang): ?string
     {
-        $h = strtoupper(trim($hang));
+        $mapped = \App\Support\DaoTao\HangSatHachMatch::chuanHoaHangDaoTao($hang);
+        $h = strtoupper(str_replace([' ', '.', '-'], '', $mapped !== '' ? $mapped : $hang));
         if ($h === '' || $h === 'C') {
-            return self::HANG_C;
+            return $h === 'C' ? self::HANG_C : null;
         }
-        if (in_array($h, ['B', 'B1', 'B2', 'B11'], true)) {
-            return $h === 'B11' || str_contains($h, '11') ? self::HANG_B_TU_DONG : self::HANG_B_SAN;
+        if (in_array($h, ['B01', 'B11'], true) || str_contains($h, 'TUDONG')) {
+            return self::HANG_B_TU_DONG;
         }
-        if (str_contains($h, 'C')) {
+        if (in_array($h, ['B', 'B1', 'B2'], true) || str_starts_with($h, 'B')) {
+            return self::HANG_B_SAN;
+        }
+        if (str_starts_with($h, 'C')) {
             return self::HANG_C;
         }
 

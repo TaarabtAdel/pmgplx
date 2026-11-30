@@ -234,6 +234,9 @@ final class PhuLuc1DatBaoCaoHoTro
             ];
         }
 
+        $khoa = $maKhoa !== '' ? \App\Models\PMGPLX\KhoaHoc::query()->find($maKhoa) : null;
+        $hangIn = HangSatHachMatch::tuKhoaHoc($khoa, $hang !== '' ? $hang : null);
+
         return [
             'phien' => $dong,
             'tong_thoi_gian' => $tongGio,
@@ -241,7 +244,7 @@ final class PhuLuc1DatBaoCaoHoTro
             'ho_ten' => $hoTen,
             'ma_khoa_hoc' => $maKhoa,
             'ten_khoa_hoc' => $tenKhoa,
-            'hang_dao_tao' => $hang,
+            'hang_dao_tao' => $hangIn,
         ];
     }
 

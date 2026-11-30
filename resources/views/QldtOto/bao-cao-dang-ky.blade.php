@@ -90,7 +90,7 @@
                                value="{{ old('khoa_lop', $form['khoa_lop']) }}" required>
                     </div>
                     <div class="form-group col-md-3">
-                        <label for="hang_gplx">Hạng giấy phép lái xe</label>
+                        <label for="hang_gplx">Hạng ĐT</label>
                         <input type="text" class="form-control form-control-sm" id="hang_gplx" name="hang_gplx"
                                value="{{ old('hang_gplx', $form['hang_gplx']) }}" required
                                placeholder="vd. B (số sàn)">

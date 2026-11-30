@@ -78,4 +78,60 @@ class HangSatHachMatch
 
         return trim((string) $fileHang);
     }
+
+    /**
+     * Hạng đào tạo khi in/xuất báo cáo (B, B.01, C1…).
+     * Ưu tiên HangDT / HangDaoTao / LoaiKhoaHoc; không in HangGPLX (B1/B11).
+     */
+    public static function hangDaoTaoInAn(
+        ?string $hangDt = null,
+        ?string $hangGplx = null,
+        ?string $loaiHoacKhac = null
+    ): string {
+        foreach ([$hangDt, $loaiHoacKhac] as $cand) {
+            $t = trim((string) $cand);
+            if ($t !== '') {
+                return self::chuanHoaHangDaoTao($t);
+            }
+        }
+
+        return self::tuHangGplxSangDaoTao($hangGplx);
+    }
+
+    /** Chuẩn hoá nhãn hạng đào tạo: B01/B11 → B.01, B1 → B. */
+    public static function chuanHoaHangDaoTao(?string $hang): string
+    {
+        $raw = trim((string) $hang);
+        if ($raw === '') {
+            return '';
+        }
+        $n = self::normalize($raw);
+        if (in_array($n, ['B', 'B1'], true)) {
+            return 'B';
+        }
+        if (in_array($n, ['B01', 'B11'], true)) {
+            return 'B.01';
+        }
+
+        return $raw;
+    }
+
+    public static function tuHangGplxSangDaoTao(?string $hangGplx): string
+    {
+        return self::chuanHoaHangDaoTao($hangGplx);
+    }
+
+    /** Lấy hạng in từ model KhoaHoc (HangDT ưu tiên). */
+    public static function tuKhoaHoc(?object $khoa, ?string $fallbackLoai = null): string
+    {
+        if ($khoa === null) {
+            return self::hangDaoTaoInAn(null, null, $fallbackLoai);
+        }
+
+        return self::hangDaoTaoInAn(
+            isset($khoa->HangDT) ? (string) $khoa->HangDT : null,
+            isset($khoa->HangGPLX) ? (string) $khoa->HangGPLX : null,
+            $fallbackLoai
+        );
+    }
 }

@@ -444,17 +444,17 @@ class ThuTienHocVien extends Model
         return $daTotNghiep || self::daTotNghiepTuHoSo($hoSoRow);
     }
 
-    /** Hạng đào tạo PMGPLX: NguoiLX_HoSo.HangDaoTao, fallback KhoaHoc.HangDT. */
+    /** Hạng đào tạo PMGPLX: NguoiLX_HoSo.HangDaoTao, fallback KhoaHoc.HangDT (in B / B.01, không B1/B11). */
     public static function hangDaoTaoTuHoSo(?object $hoSoRow): string
     {
         if ($hoSoRow === null) {
             return '';
         }
-        $hang = trim((string) ($hoSoRow->HangDaoTao ?? ''));
-        if ($hang !== '') {
-            return $hang;
-        }
 
-        return trim((string) ($hoSoRow->HangDTKhoa ?? ''));
+        return \App\Support\DaoTao\HangSatHachMatch::hangDaoTaoInAn(
+            trim((string) ($hoSoRow->HangDaoTao ?? '')) ?: null,
+            isset($hoSoRow->HangGPLX) ? (string) $hoSoRow->HangGPLX : null,
+            trim((string) ($hoSoRow->HangDTKhoa ?? '')) ?: null,
+        );
     }
 }

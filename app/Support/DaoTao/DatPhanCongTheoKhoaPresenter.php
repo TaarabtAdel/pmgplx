@@ -210,6 +210,7 @@ final class DatPhanCongTheoKhoaPresenter
                 'h.SoHoSo',
                 'h.MaKhoaHoc',
                 'h.HangGPLX',
+                'h.HangDaoTao',
             ]);
 
         $tuKhoa = trim($tuKhoa);

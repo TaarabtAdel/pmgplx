@@ -34,7 +34,7 @@ class ThanhLapHoiDongXetKtmController extends Controller
             $hang = '';
             $khoaSo = '';
             if ($khoa instanceof KhoaHoc) {
-                $hang = BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null);
+                $hang = BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa);
                 $khoaSo = BaoCaoDangKyKhoaHoc::soKhoaTuTen($khoa->TenKH) ?? '';
             }
             $form = [

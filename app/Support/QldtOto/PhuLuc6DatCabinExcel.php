@@ -51,9 +51,16 @@ final class PhuLuc6DatCabinExcel
                 $sheet->setCellValue('A'.$r, $row['stt']);
                 $sheet->setCellValue('C'.$r, $row['ho_ten'] ?? '');
                 $sheet->setCellValue('D'.$r, $row['ma_hoc_vien'] ?? '');
-                $ngay = PhuLuc6DatBaoCao::excelNgaySinh($row['ngay_sinh'] ?? null);
-                if ($ngay !== null) {
-                    $sheet->setCellValue('E'.$r, $ngay);
+                $ymd = $row['ngay_sinh'] ?? null;
+                if ($ymd) {
+                    try {
+                        $sheet->setCellValueExplicit(
+                            'E'.$r,
+                            \Carbon\Carbon::parse((string) $ymd)->format('d/m/Y'),
+                            \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+                        );
+                    } catch (\Throwable) {
+                    }
                 }
                 $sheet->setCellValue('F'.$r, $row['hang'] ?? '');
                 $sheet->setCellValue('G'.$r, $row['ma_khoa_hoc'] ?? '');

@@ -21,7 +21,7 @@ final class QuyetDinhDieuDongXeSupport
     /** vd. «Hạng B (Số sàn) khóa 56» */
     public static function hangKhoaMacDinh(KhoaHoc $khoa): string
     {
-        $hang = BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null);
+        $hang = BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa);
         $khoaSo = BaoCaoDangKyKhoaHoc::soKhoaTuTen($khoa->TenKH) ?? '';
 
         return 'Hạng '.$hang.($khoaSo !== '' ? ' khóa '.$khoaSo : '');

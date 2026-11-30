@@ -30,7 +30,7 @@ class QuyetDinhBaoLuuController extends Controller
         $form = null;
         if ($khoa instanceof KhoaHoc) {
             $form = QuyetDinhHocVienForm::macDinhChung($khoa) + [
-                'hang' => BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null),
+                'hang' => BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa),
                 'ten_lop' => QuyetDinhDoiGiaoVienSupport::tenKhoaNgan($khoa),
                 'ly_do' => QuyetDinhBaoLuuDocx::LY_DO_MAC_DINH,
             ];

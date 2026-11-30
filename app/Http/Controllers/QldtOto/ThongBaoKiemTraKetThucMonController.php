@@ -7,6 +7,7 @@ use App\Models\PMGPLX\KhoaHoc;
 use App\Models\PMGPLX\NguoiLX;
 use App\Support\MenuQldt;
 use App\Support\PMGPLX\NgayVn;
+use App\Support\DaoTao\HangSatHachMatch;
 use App\Support\QldtOto\BaoCaoDangKyKhoaHoc;
 use App\Support\QldtOto\BaoCaoDeNghiSatHachData;
 use App\Support\QldtOto\QuyetDinhDoiGiaoVienSupport;
@@ -42,7 +43,7 @@ class ThongBaoKiemTraKetThucMonController extends Controller
                 'ma_kh' => (string) $khoa->MaKH,
                 'so_tb' => '',
                 'ngay_thong_bao' => now()->format('Y-m-d'),
-                'hang' => BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null),
+                'hang' => BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa),
                 'khoa_so' => BaoCaoDangKyKhoaHoc::soKhoaTuTen($khoa->TenKH) ?? '',
                 'ten_lop' => QuyetDinhDoiGiaoVienSupport::tenKhoaNgan($khoa),
                 'buoi_1' => ThongBaoKiemTraKetThucMonDocx::BUOI[0],
@@ -92,7 +93,10 @@ class ThongBaoKiemTraKetThucMonController extends Controller
             ->orderByDesc('k.NgayKG')
             ->orderBy('n.TenNLX')
             ->limit(30)
-            ->get(['n.MaDK', 'n.HoVaTen', 'n.HoDemNLX', 'n.TenNLX', 'n.NgaySinh', 'n.SoCMT', 'h.HangGPLX', 'k.TenKH', 'k.MaKH']);
+            ->get([
+                'n.MaDK', 'n.HoVaTen', 'n.HoDemNLX', 'n.TenNLX', 'n.NgaySinh', 'n.SoCMT',
+                'h.HangGPLX', 'h.HangDaoTao', 'k.TenKH', 'k.MaKH', 'k.HangDT', 'k.HangGPLX as KhoaHangGPLX',
+            ]);
 
         return response()->json([
             'results' => $rows->map(function ($n) {
@@ -101,7 +105,11 @@ class ThongBaoKiemTraKetThucMonController extends Controller
                     'ho_ten' => mb_strtoupper($n->ho_ten),
                     'dinh_danh' => trim((string) $n->SoCMT),
                     'ngay_sinh' => NgayVn::format($n->NgaySinh ?? null, 'yyyymmdd'),
-                    'hang' => self::hangNgan($n->HangGPLX),
+                    'hang' => HangSatHachMatch::hangDaoTaoInAn(
+                        isset($n->HangDaoTao) ? (string) $n->HangDaoTao : null,
+                        isset($n->HangGPLX) ? (string) $n->HangGPLX : null,
+                        isset($n->HangDT) ? (string) $n->HangDT : (isset($n->KhoaHangGPLX) ? (string) $n->KhoaHangGPLX : null),
+                    ),
                     'khoa' => $n->MaKH ? QuyetDinhDoiGiaoVienSupport::tenKhoaNgan($khoa) : '',
                 ];
 
@@ -180,14 +188,6 @@ class ThongBaoKiemTraKetThucMonController extends Controller
         return response()
             ->download($tmp, 'thong-bao-kiem-tra-ket-thuc-mon-'.$data['so_tb'].'-'.$safe.'.docx')
             ->deleteFileAfterSend(true);
-    }
-
-    /** Hạng ghi trong bảng thi lại: B1 / B11 → B, còn lại giữ nguyên (C1…). */
-    private static function hangNgan(?string $hang): string
-    {
-        $hang = mb_strtoupper(trim((string) $hang));
-
-        return in_array($hang, ['B1', 'B11'], true) ? 'B' : $hang;
     }
 
     private static function hoTenThuong(string $hoTen): string

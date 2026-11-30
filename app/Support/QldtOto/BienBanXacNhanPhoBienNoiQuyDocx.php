@@ -30,9 +30,10 @@ final class BienBanXacNhanPhoBienNoiQuyDocx
         return $hang;
     }
 
-    public static function hangHoaTuMa(?string $hangGplx): string
+    /** Hạng in trên biên bản: HangDT (B / B.01…), không dùng HangGPLX B1/B11. */
+    public static function hangHoaTuMa(?string $hangDtOrGplx): string
     {
-        $code = mb_strtoupper(trim((string) $hangGplx));
+        $code = \App\Support\DaoTao\HangSatHachMatch::chuanHoaHangDaoTao($hangDtOrGplx);
 
         return $code !== '' ? $code : 'B';
     }

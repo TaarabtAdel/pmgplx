@@ -42,7 +42,7 @@ class QuyetDinhThanhLapLopHocController extends Controller
         if ($khoa instanceof KhoaHoc) {
             $tuKhoa = BaoCaoDangKyKhoaHoc::tuKhoaHoc($khoa);
             $defaults = array_merge($defaults, [
-                'hang_gplx' => BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null),
+                'hang_gplx' => BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa),
                 'khoa_so' => $tuKhoa['khoa_so'],
                 'so_luong_hv' => (string) $tuKhoa['so_luong_hv'],
                 'ngay_kg' => $tuKhoa['ngay_kg'],
@@ -118,7 +118,7 @@ class QuyetDinhThanhLapLopHocController extends Controller
             'ma_kh' => $khoa->MaKH,
             'ten_kh' => $khoa->TenKH,
             'khoa_so' => $tuKhoa['khoa_so'],
-            'hang_gplx' => BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null),
+            'hang_gplx' => BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa),
             'so_luong_hv' => $tuKhoa['so_luong_hv'],
             'ngay_kg' => $tuKhoa['ngay_kg'],
             'ngay_bg' => $tuKhoa['ngay_bg'],

@@ -3,6 +3,7 @@
 namespace App\Support\DaoTao;
 
 use App\Models\DaoTao\DatDieuKienDat;
+use App\Support\QldtOto\KtmChiTiet\DocSheet;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -90,9 +91,11 @@ final class PhuLuc6DatBaoCao
                 $hoTen = trim((string) ($dat->HoTenHocVien ?? ''));
             }
 
-            $hang = $pm['hang'];
+            $hang = HangSatHachMatch::chuanHoaHangDaoTao($pm['hang']);
             if ($hang === '' && $dat !== null) {
-                $hang = trim((string) ($dat->LoaiKhoaHoc ?? ''));
+                $hang = HangSatHachMatch::chuanHoaHangDaoTao(
+                    trim((string) ($dat->LoaiKhoaHoc ?? ''))
+                );
             }
 
             $out[] = [
@@ -111,6 +114,123 @@ final class PhuLuc6DatBaoCao
         }
 
         return $out;
+    }
+
+    /**
+     * Danh sách HV DAT theo một hoặc nhiều khóa (không cần file CCCD).
+     *
+     * @param  list<string>  $maKhoaHocs
+     * @return list<array{
+     *   stt: int,
+     *   cccd: string,
+     *   ma_hoc_vien: string,
+     *   ho_ten: string,
+     *   ngay_sinh: ?string,
+     *   hang: string,
+     *   ma_khoa_hoc: string,
+     *   tong_gio: ?float,
+     *   tong_km: ?float,
+     *   ghi_chu: string,
+     *   loi: string,
+     * }>
+     */
+    public static function dongTuNhieuKhoa(array $maKhoaHocs, ?string $tuNgay, ?string $denNgay): array
+    {
+        $maKhoaHocs = array_values(array_unique(array_filter(array_map(
+            static fn ($m) => trim((string) $m),
+            $maKhoaHocs
+        ))));
+        if ($maKhoaHocs === []) {
+            return [];
+        }
+
+        $dieuKienByHang = DatDieuKienDat::query()
+            ->orderBy('ThuTu')
+            ->orderBy('Hang')
+            ->get()
+            ->keyBy('Hang');
+
+        $out = [];
+        $stt = 0;
+        foreach ($maKhoaHocs as $maKhoa) {
+            $filters = DatDSPhienBoLoc::parseFilters(new Request([
+                'ma_khoa_hoc' => $maKhoa,
+                'tu_ngay' => $tuNgay ?? '',
+                'den_ngay' => $denNgay ?? '',
+            ]));
+            $aggregated = DatHocVienTongHop::aggregatedHocVien($filters, $dieuKienByHang);
+            $maList = [];
+            /** @var array<string, object> $theoMa */
+            $theoMa = [];
+            foreach ($aggregated as $row) {
+                $ma = trim((string) ($row->MaHocVien ?? ''));
+                if ($ma === '') {
+                    continue;
+                }
+                if (! isset($theoMa[$ma])) {
+                    $theoMa[$ma] = $row;
+                    $maList[] = $ma;
+                } else {
+                    $theoMa[$ma]->TongGioHoc = (float) ($theoMa[$ma]->TongGioHoc ?? 0) + (float) ($row->TongGioHoc ?? 0);
+                    $theoMa[$ma]->TongQuangDuongKm = (float) ($theoMa[$ma]->TongQuangDuongKm ?? 0) + (float) ($row->TongQuangDuongKm ?? 0);
+                }
+            }
+
+            $pm = PhuLuc1DatBaoCaoHoTro::ngaySinhTheoMaHocVien($maList);
+            $cccdMap = self::cccdTheoMaHocVien($maList);
+
+            uasort($theoMa, static fn ($a, $b) => strcmp(
+                (string) ($a->MaHocVien ?? ''),
+                (string) ($b->MaHocVien ?? '')
+            ));
+
+            foreach ($theoMa as $row) {
+                $ma = (string) $row->MaHocVien;
+                $stt++;
+                $out[] = [
+                    'stt' => $stt,
+                    'cccd' => $cccdMap[$ma] ?? '',
+                    'ma_hoc_vien' => $ma,
+                    'ho_ten' => trim((string) ($row->HoTenHocVien ?? '')),
+                    'ngay_sinh' => $pm[$ma] ?? null,
+                    'hang' => HangSatHachMatch::chuanHoaHangDaoTao(
+                        trim((string) ($row->LoaiKhoaHoc ?? ''))
+                    ),
+                    'ma_khoa_hoc' => $maKhoa,
+                    'tong_gio' => (float) ($row->TongGioHoc ?? 0),
+                    'tong_km' => (float) ($row->TongQuangDuongKm ?? 0),
+                    'ghi_chu' => 'HT',
+                    'loi' => '',
+                ];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<string>  $maHocViens
+     * @return array<string, string>
+     */
+    public static function cccdTheoMaHocVien(array $maHocViens): array
+    {
+        if ($maHocViens === []) {
+            return [];
+        }
+        $map = [];
+        foreach (array_chunk($maHocViens, 400) as $chunk) {
+            $rows = \App\Models\PMGPLX\NguoiLX::query()
+                ->whereIn('MaDK', $chunk)
+                ->get(['MaDK', 'SoCMT', 'SO_CMND_CU']);
+            foreach ($rows as $row) {
+                $cccd = DocSheet::normalizeCccd((string) ($row->SoCMT ?: $row->SO_CMND_CU ?? ''));
+                if ($cccd !== '') {
+                    $map[(string) $row->MaDK] = $cccd;
+                }
+            }
+        }
+
+        return $map;
     }
 
     public static function chuoiGio(?float $gio): string

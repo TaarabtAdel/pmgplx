@@ -18,8 +18,10 @@
         </div>
         <div class="card-body">
             <div class="alert alert-info py-2 small mb-3">
-                DB <code>sqlsrv_old</code>. <strong>Thêm mới:</strong> không tự tăng mã — bắt buộc <strong>nhập Mã KH</strong>.
-                <code>MaCSDT</code> / <code>MaSoGTVT</code> lấy mẫu từ khoá gần nhất trên bản cũ.
+                DB <code>sqlsrv_old</code>. <strong>Thêm mới:</strong> không tự tăng mã — bắt buộc <strong>nhập Mã KH</strong>
+                (tối đa 13 ký tự). <code>MaCSDT</code> / <code>MaSoGTVT</code> lấy mẫu từ khoá gần nhất.
+                <br><strong>Hạng GPLX</strong> (varchar 3): <code>B1</code>, <code>B11</code>, <code>C1</code>…
+                · <strong>Hạng ĐT</strong>: <code>B</code>, <code>B.01</code>… — nếu nhập <code>B.01</code> vào ô GPLX hệ thống tự map → <code>B11</code> / <code>B.01</code>.
             </div>
 
             <form method="POST" action="{{ route('pmgplx.dm.khoa-hoc-ban-cu.store') }}" class="border rounded p-3 mb-4 bg-light">
@@ -28,24 +30,24 @@
                     <div class="form-group col-md-2 mb-md-0">
                         <label for="ma_kh">Mã khoá <span class="text-danger">*</span></label>
                         <input type="text" class="form-control form-control-sm @error('ma_kh') is-invalid @enderror"
-                               id="ma_kh" name="ma_kh" value="{{ old('ma_kh') }}" maxlength="50" required placeholder="Nhập tay">
+                               id="ma_kh" name="ma_kh" value="{{ old('ma_kh') }}" maxlength="13" required placeholder="Nhập tay (≤13)">
                         @error('ma_kh')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="form-group col-md-3 mb-md-0">
                         <label for="ten_kh">Tên khoá <span class="text-danger">*</span></label>
                         <input type="text" class="form-control form-control-sm @error('ten_kh') is-invalid @enderror"
-                               id="ten_kh" name="ten_kh" value="{{ old('ten_kh') }}" maxlength="255" required>
+                               id="ten_kh" name="ten_kh" value="{{ old('ten_kh') }}" maxlength="50" required>
                         @error('ten_kh')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="form-group col-md-1 mb-md-0">
                         <label for="hang_gplx">Hạng GPLX</label>
                         <input type="text" class="form-control form-control-sm" id="hang_gplx" name="hang_gplx"
-                               value="{{ old('hang_gplx') }}" maxlength="20" placeholder="B1">
+                               value="{{ old('hang_gplx') }}" maxlength="3" placeholder="B11" title="varchar(3): B1, B11, C1…">
                     </div>
                     <div class="form-group col-md-1 mb-md-0">
                         <label for="hang_dt">Hạng ĐT</label>
                         <input type="text" class="form-control form-control-sm" id="hang_dt" name="hang_dt"
-                               value="{{ old('hang_dt') }}" maxlength="20">
+                               value="{{ old('hang_dt') }}" maxlength="20" placeholder="B.01" title="VD: B, B.01 (không cần ghi STĐ)">
                     </div>
                     <div class="form-group col-md-2 mb-md-0">
                         <label for="ngay_kg">Ngày KG</label>

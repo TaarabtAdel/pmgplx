@@ -31,12 +31,15 @@ class DangKyKhoaHocXmlParser
             throw new \InvalidArgumentException('Không tìm thấy thông tin khoá học trong file XML.');
         }
 
-        $khoaHang = trim((string) ($khoaNode->HANG_GPLX ?? $khoaNode->MA_HANG_DAO_TAO ?? ''));
+        $khoaHangDt = HangSatHachMatch::hangDaoTaoInAn(
+            trim((string) ($khoaNode->MA_HANG_DAO_TAO ?? '')) ?: null,
+            trim((string) ($khoaNode->HANG_GPLX ?? '')) ?: null,
+        );
         $khoaHoc = [
             'ma_dang_ky' => trim((string) ($khoaNode->MA_DANG_KY_KHOA_HOC ?? '')),
             'ma_khoa_hoc' => trim((string) ($khoaNode->MA_KHOA_HOC ?? '')),
             'ten_khoa_hoc' => trim((string) ($khoaNode->TEN_KHOA_HOC ?? '')),
-            'hang_gplx' => $khoaHang,
+            'hang_gplx' => $khoaHangDt !== '' ? $khoaHangDt : '—',
             'so_hoc_sinh' => trim((string) ($khoaNode->SO_HOC_SINH ?? '')),
         ];
 
@@ -49,7 +52,11 @@ class DangKyKhoaHocXmlParser
             }
 
             $hoSo = $node->HO_SO ?? null;
-            $hang = trim((string) ($hoSo->HANG_GPLX ?? $hoSo->HANG_DAOTAO ?? $khoaHang));
+            $hang = HangSatHachMatch::hangDaoTaoInAn(
+                trim((string) ($hoSo->HANG_DAOTAO ?? '')) ?: null,
+                trim((string) ($hoSo->HANG_GPLX ?? '')) ?: null,
+                $khoaHangDt !== '' ? $khoaHangDt : null,
+            );
             $anhRaw = trim((string) ($hoSo->ANH_CHAN_DUNG ?? ''));
 
             $hocVien[] = [

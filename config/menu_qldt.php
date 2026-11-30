@@ -495,10 +495,17 @@ return [
                                 ],
                                 [
                                     'title' => 'Xuất phụ lục 6',
-                                    'mo_ta' => 'Báo cáo kết quả TH theo danh sách đạt (CCCD → giờ / km DAT)',
+                                    'mo_ta' => 'Báo cáo kết quả TH theo danh sách đạt (giờ / km DAT)',
                                     'trang' => '4-dat-cabin-phu-luc-6',
                                     'route' => 'qldtoto.4-dat-cabin-phu-luc-6.index',
                                     'active' => 'qldtoto.4-dat-cabin-phu-luc-6.*',
+                                ],
+                                [
+                                    'title' => 'Báo cáo tổng hợp',
+                                    'mo_ta' => 'Xuất 3 file: BC SXD + danh sách HV + biên bản KT DAT',
+                                    'trang' => '4-dat-cabin-bao-cao-tong-hop',
+                                    'route' => 'qldtoto.4-dat-cabin-bao-cao-tong-hop.index',
+                                    'active' => 'qldtoto.4-dat-cabin-bao-cao-tong-hop.*',
                                 ],
                             ],
                         ],

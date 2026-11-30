@@ -145,7 +145,24 @@ final class LichSuXuatVanBanTuRequest
     private static function chuoiTuMang(array $data, array $keys): ?string
     {
         foreach ($keys as $key) {
-            $v = trim((string) ($data[$key] ?? ''));
+            $raw = $data[$key] ?? null;
+            if ($raw === null || $raw === '') {
+                continue;
+            }
+            if (is_array($raw)) {
+                $parts = [];
+                foreach ($raw as $item) {
+                    if (is_scalar($item) || $item === null) {
+                        $t = trim((string) $item);
+                        if ($t !== '') {
+                            $parts[] = $t;
+                        }
+                    }
+                }
+                $v = implode(',', $parts);
+            } else {
+                $v = trim((string) $raw);
+            }
             if ($v !== '') {
                 return $v;
             }

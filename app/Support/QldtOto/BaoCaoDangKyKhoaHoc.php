@@ -3,31 +3,35 @@
 namespace App\Support\QldtOto;
 
 use App\Models\PMGPLX\KhoaHoc;
+use App\Support\DaoTao\HangSatHachMatch;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 class BaoCaoDangKyKhoaHoc
 {
-    /** Nhãn hạng GPLX trên báo cáo (theo mẫu Word). */
-    public static function nhanHangGplx(?string $hangGplx): string
+    /**
+     * Nhãn hạng đào tạo khi in (HangDT: B, B.01…).
+     * Tham số có thể là HangDT hoặc HangGPLX (B1/B11 sẽ map → B / B.01).
+     */
+    public static function nhanHangGplx(?string $hangGplxOrDt): string
     {
-        $code = mb_strtoupper(trim((string) $hangGplx));
-        return match ($code) {
-            'B1' => 'B (số sàn)',
-            'B11' => 'B (tự động)',
-            default => trim((string) $hangGplx) !== '' ? trim((string) $hangGplx) : '—',
-        };
+        $hang = HangSatHachMatch::chuanHoaHangDaoTao($hangGplxOrDt);
+
+        return $hang !== '' ? $hang : '—';
     }
 
-    /** Nhãn hạng trên mẫu quyết định thành lập lớp (viết hoa «Số sàn»). */
-    public static function nhanHangGplxQuyetDinh(?string $hangGplx): string
+    /** Nhãn hạng trên quyết định / thông báo (cùng quy tắc HangDT). */
+    public static function nhanHangGplxQuyetDinh(?string $hangGplxOrDt): string
     {
-        $code = mb_strtoupper(trim((string) $hangGplx));
-        return match ($code) {
-            'B1' => 'B (Số sàn)',
-            'B11' => 'B (Tự động)',
-            default => trim((string) $hangGplx) !== '' ? trim((string) $hangGplx) : '—',
-        };
+        return self::nhanHangGplx($hangGplxOrDt);
+    }
+
+    /** Hạng in từ KhoaHoc: ưu tiên HangDT. */
+    public static function nhanHangTuKhoa(?KhoaHoc $khoa): string
+    {
+        $hang = HangSatHachMatch::tuKhoaHoc($khoa);
+
+        return $hang !== '' ? $hang : '—';
     }
 
     /** Số khóa (vd. 56) từ TenKH dạng …BK56 hoặc …K56. */
@@ -98,7 +102,7 @@ class BaoCaoDangKyKhoaHoc
             if (! $khoa instanceof KhoaHoc) {
                 continue;
             }
-            $hang = self::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null);
+            $hang = self::nhanHangTuKhoa($khoa);
             $so = self::soKhoaTuTen($khoa->TenKH) ?? '';
             $hangParts[] = $hang.($so !== '' ? ' Khóa '.$so : '');
             if ($so !== '') {
@@ -156,11 +160,13 @@ class BaoCaoDangKyKhoaHoc
 
         $khoaSo = self::soKhoaTuTen($khoa->TenKH) ?? '';
 
+        $hangIn = self::nhanHangTuKhoa($khoa);
+
         return [
-            'hang_dt' => trim((string) ($khoa->HangDT ?? '')),
+            'hang_dt' => $hangIn,
             'khoa_so' => $khoaSo,
             'khoa_lop' => (string) $khoa->MaKH,
-            'hang_gplx' => self::nhanHangGplx($khoa->HangGPLX ?? null),
+            'hang_gplx' => $hangIn,
             'so_luong_hv' => $soHv,
             'ngay_kg' => self::dinhDangNgay($khoa->NgayKG),
             'ngay_bg' => self::dinhDangNgay($khoa->NgayBG),

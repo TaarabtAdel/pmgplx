@@ -228,7 +228,7 @@ final class LichHocLyThuyetThucHanhTungGiaoVienExporter
     private static function sheetTitleTh(int $stt, string $hang): string
     {
         $prefix = $hang === LichHocLyThuyetThucHanhLichNgay::HANG_B_TU_DONG
-            ? 'THUC HANH B11'
+            ? 'THUC HANH B.01'
             : 'LICHTHUCHANH';
         $name = $prefix.' '.$stt;
 

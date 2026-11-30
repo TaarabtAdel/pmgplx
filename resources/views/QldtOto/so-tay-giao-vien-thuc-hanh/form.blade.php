@@ -76,7 +76,7 @@
 
                 <div class="form-row mb-2">
                     <div class="form-group col-md-4 mb-0">
-                        <label>Hạng GPLX (đọc từ khoá)</label>
+                        <label>Hạng ĐT (đọc từ khoá)</label>
                         <input type="text" class="form-control form-control-sm" id="hang_gplx" readonly placeholder="Chọn khoá">
                     </div>
                     <div class="form-group col-md-2 mb-0">

@@ -40,7 +40,7 @@ class DanhSachHocSinhLaiXeController extends Controller
         if ($khoa instanceof KhoaHoc) {
             $tuKhoa = BaoCaoDangKyKhoaHoc::tuKhoaHoc($khoa);
             $defaults = array_merge($defaults, [
-                'hang_gplx' => BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null),
+                'hang_gplx' => BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa),
                 'khoa_so' => $tuKhoa['khoa_so'],
                 'so_luong_hv' => (string) $tuKhoa['so_luong_hv'],
             ]);
@@ -114,7 +114,7 @@ class DanhSachHocSinhLaiXeController extends Controller
             'ma_kh' => $khoa->MaKH,
             'ten_kh' => $khoa->TenKH,
             'khoa_so' => $tuKhoa['khoa_so'],
-            'hang_gplx' => BaoCaoDangKyKhoaHoc::nhanHangGplxQuyetDinh($khoa->HangGPLX ?? null),
+            'hang_gplx' => BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa),
             'so_luong_hv' => $tuKhoa['so_luong_hv'],
         ]);
     }
