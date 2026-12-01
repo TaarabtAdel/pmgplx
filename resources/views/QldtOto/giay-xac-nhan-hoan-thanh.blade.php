@@ -95,9 +95,10 @@
                                    value="{{ $form['so_ngay'] }}" min="0" max="9999" required>
                         </div>
                         <div class="form-group col-md-2">
-                            <label for="ngay_ky">Ngày ký</label>
-                            <input type="date" class="form-control form-control-sm" id="ngay_ky" name="ngay_ky"
-                                   value="{{ $form['ngay_ky'] }}" required>
+                            <label for="ngay_quyet_dinh">Ngày quyết định</label>
+                            <input type="date" class="form-control form-control-sm" id="ngay_quyet_dinh" name="ngay_quyet_dinh"
+                                   value="{{ $form['ngay_quyet_dinh'] }}" required>
+                            <small class="text-muted">Dòng «Quảng Trị, ngày …» cuối giấy</small>
                         </div>
                         <div class="form-group col-md-2">
                             <label for="giam_doc">Giám đốc</label>
@@ -179,7 +180,7 @@
             <input type="hidden" name="tu_ngay" id="xuat_mot_tu_ngay" value="">
             <input type="hidden" name="den_ngay" id="xuat_mot_den_ngay" value="">
             <input type="hidden" name="so_ngay" id="xuat_mot_so_ngay" value="">
-            <input type="hidden" name="ngay_ky" id="xuat_mot_ngay_ky" value="">
+            <input type="hidden" name="ngay_quyet_dinh" id="xuat_mot_ngay_quyet_dinh" value="">
             <input type="hidden" name="giam_doc" id="xuat_mot_giam_doc" value="">
         </form>
     @endif
@@ -268,7 +269,7 @@
         $('#xuat_mot_tu_ngay').val($('#tu_ngay').val());
         $('#xuat_mot_den_ngay').val($('#den_ngay').val());
         $('#xuat_mot_so_ngay').val($('#so_ngay').val());
-        $('#xuat_mot_ngay_ky').val($('#ngay_ky').val());
+        $('#xuat_mot_ngay_quyet_dinh').val($('#ngay_quyet_dinh').val());
         $('#xuat_mot_giam_doc').val($('#giam_doc').val());
     }
 
@@ -299,7 +300,7 @@
             tu_ngay: $('#tu_ngay').val(),
             den_ngay: $('#den_ngay').val(),
             so_ngay: $('#so_ngay').val(),
-            ngay_ky: $('#ngay_ky').val(),
+            ngay_quyet_dinh: $('#ngay_quyet_dinh').val(),
             giam_doc: $('#giam_doc').val()
         };
         var q = $.param(data);

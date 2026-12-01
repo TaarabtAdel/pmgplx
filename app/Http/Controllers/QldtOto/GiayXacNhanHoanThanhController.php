@@ -61,7 +61,7 @@ class GiayXacNhanHoanThanhController extends Controller
                 'tu_ngay' => $tuNgay,
                 'den_ngay' => $denNgay,
                 'so_ngay' => old('so_ngay', (string) $soNgay),
-                'ngay_ky' => old('ngay_ky', now()->format('Y-m-d')),
+                'ngay_quyet_dinh' => old('ngay_quyet_dinh', now()->format('Y-m-d')),
                 'giam_doc' => old('giam_doc', GiayXacNhanHoanThanhDocx::GIAM_DOC_MAC_DINH),
             ];
         }
@@ -317,7 +317,7 @@ class GiayXacNhanHoanThanhController extends Controller
             'tu_ngay' => ['required', 'date'],
             'den_ngay' => ['required', 'date'],
             'so_ngay' => ['required', 'integer', 'min:0', 'max:9999'],
-            'ngay_ky' => ['required', 'date'],
+            'ngay_quyet_dinh' => ['required', 'date'],
             'giam_doc' => ['required', 'string', 'max:120'],
         ]);
     }
@@ -374,7 +374,7 @@ class GiayXacNhanHoanThanhController extends Controller
             'so_ngay' => (int) ($opts['so_ngay'] ?? 0),
             'tu_ngay' => Carbon::parse((string) $opts['tu_ngay'])->format('d/m/Y'),
             'den_ngay' => Carbon::parse((string) $opts['den_ngay'])->format('d/m/Y'),
-            'ngay_ky' => (string) $opts['ngay_ky'],
+            'ngay_ky' => (string) ($opts['ngay_quyet_dinh'] ?? $opts['ngay_ky'] ?? ''),
             'giam_doc' => (string) ($opts['giam_doc'] ?? GiayXacNhanHoanThanhDocx::GIAM_DOC_MAC_DINH),
         ], $out);
     }

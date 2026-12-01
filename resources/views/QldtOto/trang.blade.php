@@ -73,6 +73,18 @@
                 <a href="{{ route('pmgplx.dm.hoc-vien.index') }}" class="btn btn-sm btn-success">
                     Mở PMGPLX — Danh mục học viên
                 </a>
+            @elseif (($slug ?? '') === '3-giay-chung-nhan-hoan-thanh-cho-hoc-vien')
+                <p class="mb-3">
+                    Xuất giấy chứng nhận / xác nhận hoàn thành khoá đào tạo lái xe cho học viên
+                    (chọn khoá → chọn HV → PDF gộp).
+                </p>
+                <a href="{{ route('qldtoto.3-giay-xac-nhan-hoan-thanh-cua-hv.index') }}" class="btn btn-sm btn-navy">
+                    Mở giấy xác nhận hoàn thành của HV
+                </a>
+            @elseif (! empty($item['nut']['route']))
+                <a href="{{ route($item['nut']['route']) }}" class="btn btn-sm btn-navy">
+                    {{ $item['nut']['title'] ?? 'Mở chức năng' }}
+                </a>
             @else
                 <p class="text-muted mb-0">Màn hình đang được xây dựng.</p>
             @endif
