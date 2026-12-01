@@ -45,12 +45,19 @@
                         <label for="ma_gv">Giáo viên</label>
                         <select name="ma_gv" id="ma_gv" class="form-control form-control-sm">
                             <option value="">—Chọn—</option>
+                            <option value="{{ $maGvAll }}" @selected($input['ma_gv'] === $maGvAll) data-all="1">
+                                — Tất cả giáo viên —
+                            </option>
                             @foreach ($giaoViens as $gv)
-                                <option value="{{ $gv->MaGV }}" @selected($input['ma_gv'] === $gv->MaGV)>
+                                <option value="{{ $gv->MaGV }}" @selected($input['ma_gv'] === $gv->MaGV)
+                                        data-ten="{{ $gv->ho_ten }}">
                                     {{ $gv->ho_ten }} ({{ $gv->MaGV }})
                                 </option>
                             @endforeach
                         </select>
+                        <small class="form-text text-muted mode-hint mode-hint-all-gv d-none">
+                            Quét lần lượt từng GV (cùng khoảng ngày / bộ lọc) — tránh timeout khi quét cả danh sách.
+                        </small>
                     </div>
                     <div class="form-group col-md-4" data-field="ma_kh">
                         <label for="ma_kh">Khóa học (lọc / buổi thử)</label>
@@ -143,17 +150,30 @@
                         </select>
                     </div>
                     <div class="form-group col-md-3">
-                        <button type="submit" class="btn btn-primary btn-sm btn-block">Chạy kiểm tra</button>
+                        <button type="submit" class="btn btn-primary btn-sm btn-block" id="btn_chay_do_trung">Chạy kiểm tra</button>
                     </div>
                 </div>
             </form>
         </div>
     </div>
 
-    @if ($submitted && $result !== null)
-        <div class="card card-panel">
-            <div class="card-header">Kết quả</div>
-            <div class="card-body">
+    <div class="card card-panel mb-3 d-none" id="card_tien_do_all">
+        <div class="card-header">Đang quét tất cả giáo viên</div>
+        <div class="card-body">
+            <p class="mb-1 small text-muted" id="tien_do_all_scope"></p>
+            <p class="mb-2" id="tien_do_all_status">Đang chuẩn bị…</p>
+            <div class="progress" style="height: 18px;">
+                <div class="progress-bar bg-info" id="tien_do_all_bar" role="progressbar" style="width: 0%">0%</div>
+            </div>
+            <p class="small text-danger mt-2 mb-0 d-none" id="tien_do_all_error"></p>
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-2 d-none" id="tien_do_all_stop">Dừng</button>
+        </div>
+    </div>
+
+    <div class="card card-panel @if (! $submitted || $result === null) d-none @endif" id="card_ket_qua">
+        <div class="card-header">Kết quả</div>
+        <div class="card-body" id="ket_qua_body">
+            @if ($submitted && $result !== null)
                 @if (! $result['ok'])
                     <div class="alert alert-warning mb-0">
                         <ul class="mb-0 pl-3">
@@ -287,9 +307,9 @@
                         </div>
                     @endif
                 @endif
-            </div>
+            @endif
         </div>
-    @endif
+    </div>
 @endsection
 
 @push('scripts')
@@ -298,6 +318,10 @@
         var MODE_PROBE = @json(\App\Support\PMGPLX\GiaoVienLichTrungScanner::MODE_PROBE);
         var MODE_BY_GV = @json(\App\Support\PMGPLX\GiaoVienLichTrungScanner::MODE_BY_GV);
         var MODE_BY_RANGE = @json(\App\Support\PMGPLX\GiaoVienLichTrungScanner::MODE_BY_RANGE);
+        var MA_GV_ALL = @json($maGvAll);
+        var MAX_PAIRS = @json(\App\Support\PMGPLX\GiaoVienLichTrungScanner::MAX_PAIRS);
+        var URL_DO_TRUNG = @json(route('pmgplx.lich.gv.do-trung'));
+        var URL_LICH_GV = @json(route('pmgplx.lich.gv.index'));
 
         function currentMode() {
             var el = document.querySelector('input.mode-radio:checked');
@@ -308,6 +332,7 @@
             var mode = currentMode();
             var isProbe = mode === MODE_PROBE;
             var isRange = mode === MODE_BY_RANGE;
+            var isByGv = mode === MODE_BY_GV;
             document.querySelectorAll('.panel-probe').forEach(function (el) {
                 el.classList.toggle('d-none', !isProbe);
             });
@@ -320,10 +345,19 @@
             document.querySelectorAll('.mode-hint-range').forEach(function (el) {
                 el.classList.toggle('d-none', !isRange);
             });
+            document.querySelectorAll('.mode-hint-all-gv').forEach(function (el) {
+                el.classList.toggle('d-none', !isByGv);
+            });
             var maGvRequired = mode === MODE_PROBE || mode === MODE_BY_GV;
             document.querySelector('[data-field="ma_gv"] label').textContent = maGvRequired
                 ? 'Giáo viên *'
                 : 'Giáo viên (tùy chọn)';
+
+            var $allOpt = $('#ma_gv option[value="' + MA_GV_ALL + '"]');
+            $allOpt.prop('disabled', !isByGv);
+            if (!isByGv && $('#ma_gv').val() === MA_GV_ALL) {
+                $('#ma_gv').val('').trigger('change');
+            }
         }
 
         document.querySelectorAll('.mode-radio').forEach(function (r) {
@@ -399,6 +433,217 @@
                 presetEl.value = '';
             });
         }
+
+        function escapeHtml(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function fmtSlot(slot) {
+            try {
+                var s = new Date(String(slot.ngay_bd).replace(' ', 'T'));
+                var e = new Date(String(slot.ngay_kt).replace(' ', 'T'));
+                if (isNaN(s) || isNaN(e)) return escapeHtml(slot.ngay_bd || '');
+                var src = (slot.nguon === 'xe')
+                    ? (' (xe' + (slot.bien_so_xe ? ' ' + slot.bien_so_xe : '') + ')')
+                    : '';
+                var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+                var dmy = pad(s.getDate()) + '/' + pad(s.getMonth() + 1) + '/' + s.getFullYear();
+                var hmS = pad(s.getHours()) + ':' + pad(s.getMinutes());
+                var hmE = pad(e.getHours()) + ':' + pad(e.getMinutes());
+                return escapeHtml(dmy + ' ' + hmS + ' – ' + hmE + src);
+            } catch (err) {
+                return escapeHtml(slot.ngay_bd || '');
+            }
+        }
+
+        function lichGvUrl(maKh, maGv) {
+            var q = [];
+            if (maKh) q.push('ma_kh=' + encodeURIComponent(maKh));
+            if (maGv) q.push('ma_gv=' + encodeURIComponent(maGv));
+            return URL_LICH_GV + (q.length ? '?' + q.join('&') : '');
+        }
+
+        function renderPairsTable(pairs, summaryHtml) {
+            var $card = $('#card_ket_qua');
+            var $body = $('#ket_qua_body');
+            $card.removeClass('d-none');
+            if (!pairs.length) {
+                $body.html((summaryHtml || '') + '<div class="alert alert-success mb-0">Không phát hiện trùng lịch theo tiêu chí đã chọn.</div>');
+                return;
+            }
+            var rows = pairs.map(function (pair) {
+                var a = pair.slot_a || {};
+                var b = pair.slot_b || {};
+                return '<tr>'
+                    + '<td>' + escapeHtml(pair.ten_gv || pair.ma_gv_norm || '')
+                    + '<br><span class="text-muted small">' + escapeHtml(pair.ma_gv_norm || '') + '</span></td>'
+                    + '<td><a href="' + lichGvUrl(a.ma_kh, a.ma_gv) + '" target="_blank" rel="noopener">' + escapeHtml(a.ma_kh || '') + '</a></td>'
+                    + '<td class="small">' + fmtSlot(a) + '</td>'
+                    + '<td><a href="' + lichGvUrl(b.ma_kh, b.ma_gv) + '" target="_blank" rel="noopener">' + escapeHtml(b.ma_kh || '') + '</a></td>'
+                    + '<td class="small">' + fmtSlot(b) + '</td>'
+                    + '<td class="small text-danger">' + escapeHtml(pair.overlap_label || '') + '</td>'
+                    + '</tr>';
+            }).join('');
+            $body.html(
+                (summaryHtml || '')
+                + '<div class="table-responsive"><table class="table table-sm table-bordered table-striped mb-0">'
+                + '<thead><tr><th>GV</th><th>Khóa A</th><th>Buổi A</th><th>Khóa B</th><th>Buổi B</th><th>Giao trùng</th></tr></thead>'
+                + '<tbody>' + rows + '</tbody></table></div>'
+            );
+        }
+
+        var stopAll = false;
+        var runningAll = false;
+
+        $('#tien_do_all_stop').on('click', function () {
+            stopAll = true;
+            $(this).prop('disabled', true).text('Đang dừng…');
+        });
+
+        function listAllGiaoVien() {
+            var list = [];
+            $('#ma_gv option').each(function () {
+                var v = $(this).attr('value') || '';
+                if (!v || v === MA_GV_ALL) return;
+                list.push({
+                    ma: v,
+                    ten: $(this).attr('data-ten') || $(this).text().trim()
+                });
+            });
+            return list;
+        }
+
+        function formBaseParams() {
+            var $form = $('#form_do_trung');
+            var data = {
+                run: 1,
+                format_json: 1,
+                mode: MODE_BY_GV,
+                ma_kh: $form.find('[name="ma_kh"]').val() || '',
+                tu_ngay: $form.find('[name="tu_ngay"]').val() || '',
+                den_ngay: $form.find('[name="den_ngay"]').val() || '',
+                loai_gv: $form.find('[name="loai_gv"]').val() || 'TH',
+                trang_thai: $form.find('[name="trang_thai"]').val(),
+                include_xe: $form.find('[name="include_xe"]').is(':checked') ? 1 : 0,
+                only_cross_khoa: $form.find('[name="only_cross_khoa"]').is(':checked') ? 1 : 0
+            };
+            return data;
+        }
+
+        function setProgress(done, total, text) {
+            var pct = total > 0 ? Math.round(done * 100 / total) : 0;
+            $('#tien_do_all_status').text(text);
+            $('#tien_do_all_bar').css('width', pct + '%').text(pct + '%');
+        }
+
+        function scanAllSequential() {
+            if (runningAll) return;
+            var list = listAllGiaoVien();
+            if (!list.length) {
+                alert('Không có giáo viên trong danh sách.');
+                return;
+            }
+            var base = formBaseParams();
+            if (!base.tu_ngay || !base.den_ngay) {
+                alert('Chọn khoảng ngày (từ ngày – đến ngày).');
+                return;
+            }
+
+            runningAll = true;
+            stopAll = false;
+            $('#card_tien_do_all').removeClass('d-none');
+            $('#tien_do_all_error').addClass('d-none').text('');
+            $('#tien_do_all_stop').removeClass('d-none').prop('disabled', false).text('Dừng');
+            $('#tien_do_all_scope').text(list.length + ' giáo viên · ' + base.tu_ngay + ' → ' + base.den_ngay);
+            $('#btn_chay_do_trung').prop('disabled', true);
+            $('#card_ket_qua').addClass('d-none');
+            $('#ket_qua_body').empty();
+
+            var pairs = [];
+            var slotsLoaded = 0;
+            var pairsTotal = 0;
+            var truncated = false;
+            var errors = [];
+            var index = 0;
+            var total = list.length;
+
+            function finish() {
+                runningAll = false;
+                $('#btn_chay_do_trung').prop('disabled', false);
+                $('#tien_do_all_stop').addClass('d-none');
+                var shown = pairs.length;
+                var summary = '<p class="mb-2">Đã quét <strong>' + index + '/' + total + '</strong> giáo viên'
+                    + (stopAll ? ' (đã dừng sớm)' : '')
+                    + '; nạp <strong>' + slotsLoaded.toLocaleString('vi-VN') + '</strong> buổi;'
+                    + ' tìm thấy <strong>' + pairsTotal.toLocaleString('vi-VN') + '</strong> cặp trùng'
+                    + (shown < pairsTotal ? ' (hiển thị ' + shown.toLocaleString('vi-VN') + ' đầu)' : '')
+                    + '.</p>';
+                if (truncated) {
+                    summary += '<div class="alert alert-warning py-2">Một số GV vượt giới hạn buổi/lần — thu hẹp khoảng ngày nếu cần.</div>';
+                }
+                if (errors.length) {
+                    summary += '<div class="alert alert-warning py-2"><ul class="mb-0 pl-3">'
+                        + errors.slice(0, 10).map(function (e) { return '<li>' + escapeHtml(e) + '</li>'; }).join('')
+                        + (errors.length > 10 ? '<li>… và ' + (errors.length - 10) + ' lỗi khác</li>' : '')
+                        + '</ul></div>';
+                }
+                setProgress(index, total, stopAll ? 'Đã dừng.' : 'Hoàn tất.');
+                renderPairsTable(pairs, summary);
+            }
+
+            function next() {
+                if (stopAll || index >= total) {
+                    finish();
+                    return;
+                }
+                if (pairs.length >= MAX_PAIRS) {
+                    truncated = true;
+                    finish();
+                    return;
+                }
+                var gv = list[index];
+                setProgress(index, total, 'Đang quét ' + (index + 1) + '/' + total + ': ' + gv.ten + ' (' + gv.ma + ')…');
+                var params = $.extend({}, base, { ma_gv: gv.ma });
+                $.ajax({
+                    url: URL_DO_TRUNG,
+                    method: 'GET',
+                    data: params,
+                    dataType: 'json',
+                    timeout: 0
+                }).done(function (res) {
+                    if (res && res.ok) {
+                        slotsLoaded += (res.stats && res.stats.slots_loaded) ? Number(res.stats.slots_loaded) : 0;
+                        pairsTotal += (res.stats && res.stats.pairs_total) ? Number(res.stats.pairs_total) : 0;
+                        if (res.stats && res.stats.slots_truncated) truncated = true;
+                        (res.pairs || []).forEach(function (p) {
+                            if (pairs.length < MAX_PAIRS) pairs.push(p);
+                        });
+                    } else {
+                        var msg = ((res && res.errors) || []).join('; ') || ('Lỗi khi quét ' + gv.ma);
+                        errors.push(gv.ma + ': ' + msg);
+                    }
+                }).fail(function (xhr) {
+                    var msg = (xhr.responseJSON && xhr.responseJSON.errors && xhr.responseJSON.errors.join('; '))
+                        || (xhr.responseJSON && xhr.responseJSON.message)
+                        || ('HTTP ' + xhr.status);
+                    errors.push(gv.ma + ': ' + msg);
+                }).always(function () {
+                    index += 1;
+                    next();
+                });
+            }
+
+            next();
+        }
+
+        $('#form_do_trung').on('submit', function (e) {
+            if (currentMode() === MODE_BY_GV && $('#ma_gv').val() === MA_GV_ALL) {
+                e.preventDefault();
+                scanAllSequential();
+            }
+        });
     })();
 </script>
 @endpush
