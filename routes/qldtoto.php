@@ -39,6 +39,7 @@ use App\Http\Controllers\QldtOto\DatCabinPhuLuc1Controller;
 use App\Http\Controllers\QldtOto\DatCabinPhuLuc5Controller;
 use App\Http\Controllers\QldtOto\DatCabinPhuLuc6Controller;
 use App\Http\Controllers\QldtOto\DatCabinBaoCaoTongHopController;
+use App\Http\Controllers\QldtOto\LuuTruHoSoController;
 use App\Models\QldtOto\BaiDay;
 use App\Support\MenuQldt;
 use Illuminate\Support\Facades\Route;
@@ -315,6 +316,18 @@ Route::prefix('qldt-oto')->name('qldtoto.')->group(function () {
     $slugBaoCaoTongHop = DatCabinBaoCaoTongHopController::SLUG;
     Route::get('/'.$slugBaoCaoTongHop, [DatCabinBaoCaoTongHopController::class, 'index'])->name(MenuQldt::tenRouteTrang($slugBaoCaoTongHop).'.index');
     Route::post('/'.$slugBaoCaoTongHop.'/xuat', [DatCabinBaoCaoTongHopController::class, 'export'])->name(MenuQldt::tenRouteTrang($slugBaoCaoTongHop).'.export');
+
+    foreach (array_keys(LuuTruHoSoController::SLUG_LOAI) as $slugLuuTru) {
+        Route::get('/'.$slugLuuTru, [LuuTruHoSoController::class, 'index'])
+            ->defaults('trang', $slugLuuTru)
+            ->name(MenuQldt::tenRouteTrang($slugLuuTru).'.index');
+        Route::post('/'.$slugLuuTru.'/xuat', [LuuTruHoSoController::class, 'export'])
+            ->defaults('trang', $slugLuuTru)
+            ->name(MenuQldt::tenRouteTrang($slugLuuTru).'.export');
+    }
+    Route::get('/'.LuuTruHoSoController::SLUG, [LuuTruHoSoController::class, 'index'])
+        ->defaults('trang', LuuTruHoSoController::SLUG)
+        ->name(MenuQldt::tenRouteTrang(LuuTruHoSoController::SLUG).'.index');
 
     foreach (MenuQldt::tatCaTrang() as $slug) {
         Route::get('/'.$slug, [TrangController::class, 'show'])

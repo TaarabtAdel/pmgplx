@@ -38,8 +38,9 @@ final class ThongBaoKiemTraKetThucMonDocx
         return DocMauBuilder::tuDoc(resource_path(self::GOC), resource_path(self::DOCX), [
             '488/QĐ-TTML' => '${SO_TB}',
             'Quảng Trị, ngày10 tháng 08 năm 2026' => 'Quảng Trị, ngày ${NGAY_DONG}',
-            'ô tô hạng B (Số sàn) khóa 53' => 'ô tô hạng ${HANG} khóa ${KHOA_SO}',
-            'hạng B (Số sàn) Khóa 53' => 'hạng ${HANG} Khóa ${KHOA_SO}',
+            // Một placeholder gộp hạng+khóa — hỗ trợ nhiều khoá (vd. «B.01 khóa 39, B khóa 54»).
+            'ô tô hạng B (Số sàn) khóa 53' => 'ô tô hạng ${MO_TA_LOP}',
+            'hạng B (Số sàn) Khóa 53' => 'hạng ${MO_TA_LOP}',
             'buổi sáng lúc 7h ngày 16/08/2026 (Chủ Nhật)' => '${THOI_GIAN_1}',
             ' và kiểm tra lần 2 cho các học viên vắng, không đạt lần 1 vào buổi sáng 7h ngày 18/8/2026 (Thứ ba)' => '${LAN_2}',
             self::DIA_DIEM_MAC_DINH => '${DIA_DIEM}',
@@ -48,6 +49,40 @@ final class ThongBaoKiemTraKetThucMonDocx
             self::ganBangThiLai($xpath);
             DocMauBuilder::boDoanTrongCuoi($xpath);
         });
+    }
+
+    /**
+     * Cụm «B.01 khóa 39» hoặc «B.01 khóa 39, B khóa 54» để in thông báo.
+     *
+     * @param  list<\App\Models\PMGPLX\KhoaHoc>  $khoas
+     */
+    public static function moTaLopTuKhoas(array $khoas): string
+    {
+        $parts = [];
+        foreach ($khoas as $khoa) {
+            if (! $khoa instanceof \App\Models\PMGPLX\KhoaHoc) {
+                continue;
+            }
+            $hang = BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa);
+            $so = BaoCaoDangKyKhoaHoc::soKhoaTuTen($khoa->TenKH) ?? '';
+            $parts[] = $hang.($so !== '' ? ' khóa '.$so : '');
+        }
+
+        return implode(', ', array_filter($parts, static fn (string $s): bool => trim($s) !== '' && $s !== '—'));
+    }
+
+    /** @param  list<\App\Models\PMGPLX\KhoaHoc>  $khoas */
+    public static function tenLopTuKhoas(array $khoas): string
+    {
+        $parts = [];
+        foreach ($khoas as $khoa) {
+            if (! $khoa instanceof \App\Models\PMGPLX\KhoaHoc) {
+                continue;
+            }
+            $parts[] = QuyetDinhDoiGiaoVienSupport::tenKhoaNgan($khoa);
+        }
+
+        return implode(', ', array_values(array_filter($parts)));
     }
 
     private static function ganBangThiLai(\DOMXPath $xpath): void
@@ -87,7 +122,8 @@ final class ThongBaoKiemTraKetThucMonDocx
 
     /**
      * @param  array{
-     *     so_tb: string, ngay_thong_bao: string, hang: string, khoa_so: string, ten_lop: string,
+     *     so_tb: string, ngay_thong_bao: string,
+     *     mo_ta_lop?: string, hang?: string, khoa_so?: string, ten_lop: string,
      *     buoi_1: string, gio_1: string, ngay_1: string,
      *     co_lan_2?: bool, buoi_2?: string, gio_2?: string, ngay_2?: string,
      *     dia_diem: string, tru_ho_ten: list<string>, ly_do_tru: string,
@@ -102,6 +138,13 @@ final class ThongBaoKiemTraKetThucMonDocx
         }
 
         @mkdir(dirname($outputPath), 0755, true);
+
+        $moTaLop = trim((string) ($data['mo_ta_lop'] ?? ''));
+        if ($moTaLop === '') {
+            $hang = trim((string) ($data['hang'] ?? ''));
+            $khoaSo = trim((string) ($data['khoa_so'] ?? ''));
+            $moTaLop = $hang.($khoaSo !== '' ? ' khóa '.$khoaSo : '');
+        }
 
         $lan2 = ! empty($data['co_lan_2'])
             ? ' và kiểm tra lần 2 cho các học viên vắng, không đạt lần 1 vào '
@@ -131,8 +174,10 @@ final class ThongBaoKiemTraKetThucMonDocx
         $values = [
             'SO_TB' => $data['so_tb'].self::HAU_TO_SO,
             'NGAY_DONG' => BaoCaoDangKyKhoaHoc::dongNgayThangNam(Carbon::parse($data['ngay_thong_bao'])),
-            'HANG' => $data['hang'],
-            'KHOA_SO' => $data['khoa_so'],
+            'MO_TA_LOP' => $moTaLop,
+            // Tương thích nếu còn biến cũ trên bản mẫu chưa build lại.
+            'HANG' => $moTaLop,
+            'KHOA_SO' => '',
             'THOI_GIAN_1' => self::thoiGian($data['buoi_1'], $data['gio_1'], $data['ngay_1']),
             'LAN_2' => $lan2,
             'DIA_DIEM' => $data['dia_diem'],

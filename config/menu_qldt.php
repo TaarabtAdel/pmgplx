@@ -464,6 +464,33 @@ return [
                     'title' => '4. Lập lưu hồ sơ',
                     'children' => [
                         [
+                            'title' => 'Lưu trữ hồ sơ (xuất Word)',
+                            'mo_ta' => 'Form điền → thay tên/khóa/số QĐ vào mẫu B10+B1+B2+B6',
+                            'children' => [
+                                [
+                                    'title' => 'Hồ sơ quản lý đào tạo',
+                                    'mo_ta' => 'Mẫu lưu quản lý đào tạo — form điền hạng, khóa, số ĐK…',
+                                    'trang' => '4-luu-tru-ho-so-quan-ly-dao-tao',
+                                    'route' => 'qldtoto.4-luu-tru-ho-so-quan-ly-dao-tao.index',
+                                    'active' => 'qldtoto.4-luu-tru-ho-so-quan-ly-dao-tao.*',
+                                ],
+                                [
+                                    'title' => 'Hồ sơ bài kiểm tra KTM LT/TH',
+                                    'mo_ta' => 'QĐ lập & lưu trữ bài kiểm tra KTM — form điền',
+                                    'trang' => '4-luu-tru-ho-so-ktm',
+                                    'route' => 'qldtoto.4-luu-tru-ho-so-ktm.index',
+                                    'active' => 'qldtoto.4-luu-tru-ho-so-ktm.*',
+                                ],
+                                [
+                                    'title' => 'Hồ sơ đào tạo — sổ sách',
+                                    'mo_ta' => 'Sổ tay, sổ theo dõi xe, GV, KQ — form điền',
+                                    'trang' => '4-luu-tru-ho-so-so-sach',
+                                    'route' => 'qldtoto.4-luu-tru-ho-so-so-sach.index',
+                                    'active' => 'qldtoto.4-luu-tru-ho-so-so-sach.*',
+                                ],
+                            ],
+                        ],
+                        [
                             'title' => 'Lý thuyết học online + sổ theo dõi học lý thuyết',
                             'mo_ta' => 'Nhân viên theo dõi lý thuyết lưu trữ',
                             'trang' => '4-ly-thuyet-hoc-online-so-theo-doi-hoc-ly-thuyet',

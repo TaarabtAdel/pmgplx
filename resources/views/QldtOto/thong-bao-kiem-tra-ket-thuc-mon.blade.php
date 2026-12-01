@@ -17,23 +17,25 @@
         <div class="card-header">{{ $item['title'] }}</div>
         <div class="card-body">
             <p class="text-muted small mb-3">
-                Mẫu <code>thong-bao-kiem-tra-ket-thuc-mon.docx</code>. Chọn khoá, nhập thời gian kiểm tra (lần 2 nếu có),
-                học viên bị trừ và học viên khoá trước thi lại rồi bấm <strong>Xuất Word</strong>.
+                Mẫu <code>thong-bao-kiem-tra-ket-thuc-mon.docx</code>. Có thể chọn <strong>nhiều khoá</strong>;
+                hạng·khóa và tên lớp được gộp (có thể chỉnh trước khi xuất).
                 Không có học viên thi lại thì dòng «Kính gửi … thi lại» và bảng thi lại tự bỏ.
             </p>
 
-            <form method="GET" action="{{ route('qldtoto.thong-bao-kiem-tra-ket-thuc-mon.index') }}" class="form-row align-items-end mb-3">
-                <div class="form-group col-md-6 mb-0">
-                    <label for="ma_kh_loc">Khoá (PMGPLX)</label>
-                    <select class="form-control form-control-sm" id="ma_kh_loc" name="ma_kh">
-                        <option value=""></option>
+            <form method="GET" action="{{ route('qldtoto.thong-bao-kiem-tra-ket-thuc-mon.index') }}" class="form-row align-items-start mb-3" id="form-chon-khoa">
+                <div class="form-group col-md-8 mb-0">
+                    <label for="ma_kh_loc">Khoá (PMGPLX) — có thể chọn nhiều <span class="text-danger">*</span></label>
+                    <select class="select2-multi" id="ma_kh_loc" name="ma_kh[]" multiple data-placeholder="Chọn một hoặc nhiều khoá…">
                         @foreach ($khoaOptions as $kh)
-                            <option value="{{ $kh->MaKH }}" @selected($maKh === $kh->MaKH)>{{ $kh->TenKH }} ({{ $kh->MaKH }})</option>
+                            <option value="{{ $kh->MaKH }}" @selected(in_array($kh->MaKH, $maKhChon ?? [], true))>
+                                {{ $kh->TenKH }} ({{ $kh->MaKH }})
+                                @if ($kh->HangDT) — {{ $kh->HangDT }} @endif
+                            </option>
                         @endforeach
                     </select>
                 </div>
                 <div class="form-group col-md-2 mb-0">
-                    <button type="submit" class="btn btn-sm btn-primary btn-block">Chọn khoá</button>
+                    <button type="submit" class="btn btn-sm btn-primary btn-block">Áp dụng</button>
                 </div>
             </form>
 
@@ -75,17 +77,18 @@
                             <label for="ngay_thong_bao">Ngày thông báo</label>
                             <input type="date" class="form-control form-control-sm" id="ngay_thong_bao" name="ngay_thong_bao" value="{{ $v('ngay_thong_bao') }}" required>
                         </div>
-                        <div class="form-group col-md-2">
-                            <label for="hang">Hạng</label>
-                            <input type="text" class="form-control form-control-sm" id="hang" name="hang" value="{{ $v('hang') }}" maxlength="40" required>
+                        <div class="form-group col-md-3">
+                            <label for="mo_ta_lop">Hạng · khóa (in văn bản)</label>
+                            <input type="text" class="form-control form-control-sm" id="mo_ta_lop" name="mo_ta_lop"
+                                   value="{{ $v('mo_ta_lop') }}" maxlength="200" required
+                                   placeholder="vd. B.01 khóa 39, B khóa 54">
+                            <small class="form-text text-muted">In vào «ô tô hạng …», «hạng …»</small>
                         </div>
-                        <div class="form-group col-md-2">
-                            <label for="khoa_so">Khóa (số)</label>
-                            <input type="text" class="form-control form-control-sm" id="khoa_so" name="khoa_so" value="{{ $v('khoa_so') }}" maxlength="20" required>
-                        </div>
-                        <div class="form-group col-md-2">
+                        <div class="form-group col-md-3">
                             <label for="ten_lop">Tên lớp (mục 2)</label>
-                            <input type="text" class="form-control form-control-sm" id="ten_lop" name="ten_lop" value="{{ $v('ten_lop') }}" maxlength="40" required>
+                            <input type="text" class="form-control form-control-sm" id="ten_lop" name="ten_lop"
+                                   value="{{ $v('ten_lop') }}" maxlength="120" required
+                                   placeholder="vd. B01K39, BK54">
                         </div>
                     </div>
 
@@ -133,19 +136,56 @@
                     </div>
 
                     <h6 class="font-weight-bold mb-2">2. Đối tượng tham gia</h6>
-                    <div class="form-row">
-                        <div class="form-group col-md-6">
-                            <label for="tru">Trừ học viên của khoá (nếu có)</label>
-                            <select class="form-control form-control-sm select2-multi-tru" id="tru" name="tru[]" multiple data-placeholder="Chọn học viên không được kiểm tra">
-                                @foreach ($hocVien as $hv)
-                                    <option value="{{ $hv['ho_ten'] }}" @selected(in_array($hv['ho_ten'], $truDaChon, true))>{{ $hv['ho_ten'] }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="form-group col-md-6">
-                            <label for="ly_do_tru">Lý do trừ</label>
-                            <input type="text" class="form-control form-control-sm" id="ly_do_tru" name="ly_do_tru" value="{{ $v('ly_do_tru') }}" maxlength="300">
-                        </div>
+                    <div class="form-group mb-2">
+                        <label class="mb-1">Trừ học viên của khoá đang chọn <span class="text-muted font-weight-normal">(nếu có)</span></label>
+                        @if ($hocVien === [])
+                            <p class="small text-muted mb-0">Không có học viên trong các khoá đã chọn.</p>
+                        @else
+                            <div class="form-row align-items-center mb-2">
+                                <div class="col-md-5">
+                                    <input type="search" class="form-control form-control-sm" id="tim-tru" placeholder="Lọc theo tên, khoá hoặc mã…" autocomplete="off">
+                                </div>
+                                <div class="col-md-7 text-md-right">
+                                    <span class="small text-muted">Đã chọn trừ: <strong id="dem-tru">0</strong>/{{ count($hocVien) }}</span>
+                                    <button type="button" class="btn btn-link btn-sm p-0 ml-2" id="btn-tru-bo-het">Bỏ chọn</button>
+                                </div>
+                            </div>
+                            <div class="table-responsive border rounded" style="max-height: 16rem;">
+                                <table class="table table-sm table-bordered table-hover mb-0" id="bang-tru">
+                                    <thead class="thead-light" style="position: sticky; top: 0; z-index: 1;">
+                                        <tr>
+                                            <th class="text-center" style="width: 2.5rem;">
+                                                <input type="checkbox" id="tru-tat-ca" title="Chọn tất cả đang hiện">
+                                            </th>
+                                            <th style="width: 2.75rem;">STT</th>
+                                            <th>Họ và tên</th>
+                                            <th style="width: 6rem;">Khoá</th>
+                                            <th style="width: 9rem;">Mã khoá</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($hocVien as $i => $hv)
+                                            <tr class="dong-tru"
+                                                data-tim="{{ mb_strtolower($hv['ho_ten'].' '.$hv['khoa_ngan'].' '.$hv['ma_kh'], 'UTF-8') }}">
+                                                <td class="text-center align-middle">
+                                                    <input type="checkbox" class="chk-tru" name="tru[]" value="{{ $hv['ho_ten'] }}"
+                                                           @checked(in_array($hv['ho_ten'], $truDaChon, true))>
+                                                </td>
+                                                <td class="text-center text-muted align-middle">{{ $i + 1 }}</td>
+                                                <td class="align-middle">{{ $hv['ho_ten'] }}</td>
+                                                <td class="align-middle">{{ $hv['khoa_ngan'] }}</td>
+                                                <td class="align-middle text-muted small">{{ $hv['ma_kh'] }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="small text-muted mb-0 mt-1" id="tru-khong-khop" hidden>Không khớp bộ lọc.</p>
+                        @endif
+                    </div>
+                    <div class="form-group">
+                        <label for="ly_do_tru">Lý do trừ</label>
+                        <input type="text" class="form-control form-control-sm" id="ly_do_tru" name="ly_do_tru" value="{{ $v('ly_do_tru') }}" maxlength="300">
                     </div>
 
                     <label class="mb-1">Học viên vắng, thi lại các khoá trước</label>
@@ -193,11 +233,17 @@
     $(function () {
         const $khoa = $('#ma_kh_loc');
         $khoa.select2({
-            theme: 'bootstrap4', width: '100%', allowClear: true, placeholder: '— Chọn khoá —',
+            theme: 'default',
+            width: '100%',
+            placeholder: $khoa.data('placeholder') || 'Chọn khoá…',
+            allowClear: true,
+            closeOnSelect: false,
             dropdownParent: $khoa.closest('.form-group'),
-            language: { noResults: function () { return 'Không tìm thấy khoá học'; } },
+            language: {
+                noResults: function () { return 'Không tìm thấy khoá học'; },
+                removeAllItems: function () { return 'Xóa tất cả'; },
+            },
         });
-        $khoa.on('select2:select', function () { this.form.submit(); });
 
         const form = document.getElementById('form-thong-bao');
         if (!form) return;
@@ -227,23 +273,62 @@
         coLan2.addEventListener('change', batLan2);
         xem(1); xem(2); batLan2();
 
-        const $tru = $('#tru');
-        $tru.select2({
-            theme: 'default',
-            width: '100%',
-            placeholder: $tru.data('placeholder') || 'Chọn học viên không được kiểm tra',
-            allowClear: true,
-            closeOnSelect: false,
-            dropdownParent: $tru.closest('.form-group'),
-            language: {
-                noResults: function () { return 'Không có học viên'; },
-                searching: function () { return 'Đang tìm…'; },
-            },
-        });
+        (function setupBangTru() {
+            const bang = document.getElementById('bang-tru');
+            if (!bang) return;
+            const rows = Array.from(bang.querySelectorAll('tr.dong-tru'));
+            const demEl = document.getElementById('dem-tru');
+            const emptyEl = document.getElementById('tru-khong-khop');
+            const tatCa = document.getElementById('tru-tat-ca');
+            function dem() {
+                const n = bang.querySelectorAll('.chk-tru:checked').length;
+                if (demEl) demEl.textContent = String(n);
+            }
+            function loc() {
+                const q = (document.getElementById('tim-tru').value || '').trim().toLowerCase();
+                let hien = 0;
+                rows.forEach(function (tr) {
+                    const ok = !q || (tr.dataset.tim || '').indexOf(q) !== -1;
+                    tr.hidden = !ok;
+                    if (ok) hien += 1;
+                });
+                if (emptyEl) emptyEl.hidden = hien > 0;
+                if (tatCa) {
+                    const visible = rows.filter(function (tr) { return !tr.hidden; });
+                    const checked = visible.filter(function (tr) {
+                        return tr.querySelector('.chk-tru').checked;
+                    });
+                    tatCa.checked = visible.length > 0 && checked.length === visible.length;
+                    tatCa.indeterminate = checked.length > 0 && checked.length < visible.length;
+                }
+            }
+            document.getElementById('tim-tru').addEventListener('input', loc);
+            bang.addEventListener('change', function (e) {
+                if (!e.target.classList.contains('chk-tru')) return;
+                dem();
+                loc();
+            });
+            tatCa.addEventListener('change', function () {
+                rows.forEach(function (tr) {
+                    if (tr.hidden) return;
+                    tr.querySelector('.chk-tru').checked = tatCa.checked;
+                });
+                dem();
+                loc();
+            });
+            document.getElementById('btn-tru-bo-het').addEventListener('click', function () {
+                bang.querySelectorAll('.chk-tru').forEach(function (c) { c.checked = false; });
+                dem();
+                loc();
+            });
+            dem();
+            loc();
+        })();
 
         const esc = function (s) { return $('<div>').text(s == null ? '' : s).html(); };
         const tbody = document.querySelector('#bang-thi-lai tbody');
         let thiLai = @json(array_values(old('thi_lai', $form['thi_lai'] ?? [])));
+        const boKhoa = @json($form['ma_kh'] ?? '');
 
         function render() {
             tbody.innerHTML = thiLai.map(function (r, i) {
@@ -289,7 +374,7 @@
             ajax: {
                 url: @json(route('qldtoto.thong-bao-kiem-tra-ket-thuc-mon.tim-hoc-vien')),
                 delay: 300,
-                data: function (p) { return { q: p.term, bo_khoa: @json($form['ma_kh'] ?? '') }; },
+                data: function (p) { return { q: p.term, bo_khoa: boKhoa }; },
                 processResults: function (data) { return data; },
             },
             language: {

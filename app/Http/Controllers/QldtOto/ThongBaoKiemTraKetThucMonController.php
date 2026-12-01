@@ -29,23 +29,39 @@ class ThongBaoKiemTraKetThucMonController extends Controller
         $trang = MenuQldt::timTrang(self::SLUG);
         abort_if($trang === null, 404);
 
-        $maKh = trim((string) $request->query('ma_kh', ''));
-        $khoa = $maKh !== '' ? KhoaHoc::query()->find($maKh) : null;
+        $khoas = BaoCaoDangKyKhoaHoc::khoaTuMaRaw($request->query('ma_kh'));
+        $maKhChon = array_map(static fn (KhoaHoc $k) => (string) $k->MaKH, $khoas);
 
         $form = null;
         $hocVien = [];
-        if ($khoa instanceof KhoaHoc) {
-            $hocVien = array_map(
-                fn ($hv) => ['ma_dk' => $hv['ma_dk'], 'ho_ten' => self::hoTenThuong($hv['ho_ten'])],
-                BaoCaoDeNghiSatHachData::hocVien((string) $khoa->MaKH)
-            );
+        if ($khoas !== []) {
+            $seen = [];
+            foreach ($khoas as $khoa) {
+                $maKh = (string) $khoa->MaKH;
+                $khoaNgan = QuyetDinhDoiGiaoVienSupport::tenKhoaNgan($khoa);
+                foreach (BaoCaoDeNghiSatHachData::hocVien($maKh) as $hv) {
+                    $ten = self::hoTenThuong($hv['ho_ten']);
+                    if (isset($seen[$ten])) {
+                        continue;
+                    }
+                    $seen[$ten] = true;
+                    $hocVien[] = [
+                        'ma_dk' => $hv['ma_dk'],
+                        'ho_ten' => $ten,
+                        'ma_kh' => $maKh,
+                        'khoa_ngan' => $khoaNgan,
+                    ];
+                }
+            }
+
             $form = [
-                'ma_kh' => (string) $khoa->MaKH,
+                'ma_kh' => implode(',', $maKhChon),
                 'so_tb' => '',
                 'ngay_thong_bao' => now()->format('Y-m-d'),
-                'hang' => BaoCaoDangKyKhoaHoc::nhanHangTuKhoa($khoa),
-                'khoa_so' => BaoCaoDangKyKhoaHoc::soKhoaTuTen($khoa->TenKH) ?? '',
-                'ten_lop' => QuyetDinhDoiGiaoVienSupport::tenKhoaNgan($khoa),
+                'mo_ta_lop' => ThongBaoKiemTraKetThucMonDocx::moTaLopTuKhoas($khoas),
+                'hang' => BaoCaoDangKyKhoaHoc::hopNhatNhieuKhoa($khoas)['hang'],
+                'khoa_so' => BaoCaoDangKyKhoaHoc::hopNhatNhieuKhoa($khoas)['khoa_so'],
+                'ten_lop' => ThongBaoKiemTraKetThucMonDocx::tenLopTuKhoas($khoas),
                 'buoi_1' => ThongBaoKiemTraKetThucMonDocx::BUOI[0],
                 'gio_1' => '7h',
                 'ngay_1' => '',
@@ -64,7 +80,7 @@ class ThongBaoKiemTraKetThucMonController extends Controller
             'item' => $trang['item'],
             'duongDan' => $trang['duong_dan'],
             'khoaOptions' => QuyetDinhHocVienForm::khoaOptions(),
-            'maKh' => $maKh,
+            'maKhChon' => $maKhChon,
             'form' => $form,
             'hocVien' => $hocVien,
             'buoiOptions' => ThongBaoKiemTraKetThucMonDocx::BUOI,
@@ -79,13 +95,16 @@ class ThongBaoKiemTraKetThucMonController extends Controller
         if (mb_strlen($q) < 2) {
             return response()->json(['results' => []]);
         }
-        $boKhoa = trim((string) $request->query('bo_khoa', ''));
+        $boKhoaRaw = $request->query('bo_khoa', '');
+        $boKhoas = is_array($boKhoaRaw)
+            ? array_values(array_filter(array_map('strval', $boKhoaRaw)))
+            : array_values(array_filter(array_map('trim', preg_split('/\s*,\s*/', (string) $boKhoaRaw) ?: [])));
 
         $rows = NguoiLX::query()
             ->from('NguoiLX as n')
             ->join('NguoiLX_HoSo as h', 'h.MaDK', '=', 'n.MaDK')
             ->leftJoin('KhoaHoc as k', 'k.MaKH', '=', 'h.MaKhoaHoc')
-            ->when($boKhoa !== '', fn ($w) => $w->where('h.MaKhoaHoc', '<>', $boKhoa))
+            ->when($boKhoas !== [], fn ($w) => $w->whereNotIn('h.MaKhoaHoc', $boKhoas))
             ->where(function ($w) use ($q): void {
                 $w->whereRaw('n.HoVaTen COLLATE Latin1_General_CI_AI LIKE ?', ['%'.$q.'%'])
                     ->orWhere('n.SoCMT', 'like', $q.'%');
@@ -125,12 +144,11 @@ class ThongBaoKiemTraKetThucMonController extends Controller
     public function export(Request $request): BinaryFileResponse|RedirectResponse
     {
         $data = $request->validate([
-            'ma_kh' => ['required', 'string', 'max:50'],
+            'ma_kh' => ['required'],
             'so_tb' => ['required', 'regex:/^\d+$/', 'max:10'],
             'ngay_thong_bao' => ['required', 'date'],
-            'hang' => ['required', 'string', 'max:40'],
-            'khoa_so' => ['required', 'string', 'max:20'],
-            'ten_lop' => ['required', 'string', 'max:40'],
+            'mo_ta_lop' => ['required', 'string', 'max:200'],
+            'ten_lop' => ['required', 'string', 'max:120'],
             'buoi_1' => ['required', Rule::in(ThongBaoKiemTraKetThucMonDocx::BUOI)],
             'gio_1' => ['required', 'string', 'max:20'],
             'ngay_1' => ['required', 'date'],
@@ -155,6 +173,11 @@ class ThongBaoKiemTraKetThucMonController extends Controller
             'ngay_2.after_or_equal' => 'Ngày kiểm tra lần 2 phải sau lần 1.',
         ]);
 
+        $maList = BaoCaoDangKyKhoaHoc::khoaTuMaRaw($data['ma_kh']);
+        if ($maList === []) {
+            return back()->withInput()->with('error', 'Chọn ít nhất một khoá hợp lệ.');
+        }
+
         $thiLai = [];
         foreach ($data['thi_lai'] ?? [] as $r) {
             $r = array_map(fn ($v) => trim((string) $v), $r + array_fill_keys(['ho_ten', 'dinh_danh', 'ngay_sinh', 'hang', 'noi_dung'], ''));
@@ -175,6 +198,7 @@ class ThongBaoKiemTraKetThucMonController extends Controller
         $payload['tru_ho_ten'] = array_values(array_filter(array_map('trim', $data['tru'] ?? [])));
         $payload['ly_do_tru'] = trim((string) ($data['ly_do_tru'] ?? ''));
         $payload['thi_lai'] = $thiLai;
+        $payload['mo_ta_lop'] = trim((string) $data['mo_ta_lop']);
 
         $tmp = storage_path('app/tmp/thong-bao-kiem-tra-ktm-'.uniqid('', true).'.docx');
         try {
@@ -183,7 +207,11 @@ class ThongBaoKiemTraKetThucMonController extends Controller
             return back()->with('error', 'Xuất Word thất bại: '.$e->getMessage())->withInput();
         }
 
-        $safe = preg_replace('/[^A-Za-z0-9_-]+/', '-', $data['ma_kh']) ?: 'khoa';
+        $safe = preg_replace(
+            '/[^A-Za-z0-9_-]+/',
+            '-',
+            implode('-', array_map(static fn (KhoaHoc $k) => (string) $k->MaKH, $maList))
+        ) ?: 'khoa';
 
         return response()
             ->download($tmp, 'thong-bao-kiem-tra-ket-thuc-mon-'.$data['so_tb'].'-'.$safe.'.docx')
