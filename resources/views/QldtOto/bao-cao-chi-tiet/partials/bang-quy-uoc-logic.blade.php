@@ -79,7 +79,9 @@
                             <td>
                                 Cột <strong>Ghi chú</strong> trên DS sát hạch:
                                 trống → thi đủ LT, MP, H, Đường, CC;
-                                có ghi chú → chỉ các mã <strong>LT, MP, H, Đ, CC</strong> (môn không liệt kê → <strong>-</strong>).
+                                có ghi chú → chỉ các mã <strong>LT, MP, H, Đ, CC</strong>
+                                (vd. <code>H+Đ</code>, <code>MP+H</code>, <code>H Đ</code>) —
+                                môn không liệt kê → <strong>-</strong> (không gán V…).
                             </td>
                         </tr>
                         <tr>

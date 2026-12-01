@@ -400,6 +400,8 @@ return [
                                         [
                                             'title' => 'Giấy xác nhận hoàn thành của HV',
                                             'trang' => '3-giay-xac-nhan-hoan-thanh-cua-hv',
+                                            'route' => 'qldtoto.3-giay-xac-nhan-hoan-thanh-cua-hv.index',
+                                            'active' => 'qldtoto.3-giay-xac-nhan-hoan-thanh-cua-hv.*',
                                         ],
                                         [
                                             'title' => 'Giấy khám sức khoẻ của CSYT (nhà nước) còn thời hạn đủ dấu mộc',

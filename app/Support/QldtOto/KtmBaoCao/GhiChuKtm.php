@@ -51,19 +51,22 @@ final class GhiChuKtm
             return [];
         }
 
-        $parts = preg_split('/\s+/u', $raw) ?: [];
+        // Tách theo khoảng trắng / + , ; / | và dấu nối (vd. H+Đ, MP+H, H,Đ).
+        $parts = preg_split('/[\s+,;\/|·•\-–—]+/u', $raw) ?: [];
         $out = [];
         foreach ($parts as $p) {
             $p = trim($p);
             if ($p === '') {
                 continue;
             }
-            if ($p === 'D' || $p === 'Đ') {
+            // Bỏ mã vắng kiểu VLT, VH… nếu lỡ dính vào ghi chú.
+            if (preg_match('/^V(LT|MP|H|Đ|CC|D)$/u', $p)) {
+                continue;
+            }
+            if ($p === 'D' || $p === 'Đ' || $p === 'DUONG' || $p === 'ĐƯỜNG') {
                 $out[] = 'Đ';
             } elseif (in_array($p, ['LT', 'MP', 'H', 'CC'], true)) {
                 $out[] = $p;
-            } elseif (preg_match('/^V(LT|MP|H|Đ|CC|D)$/u', $p, $m)) {
-                continue;
             } elseif (preg_match('/^(LT|MP|H|Đ|CC)$/u', $p)) {
                 $out[] = $p === 'Đ' ? 'Đ' : $p;
             }

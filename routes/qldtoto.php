@@ -36,6 +36,7 @@ use App\Http\Controllers\QldtOto\BaoCaoTongHopKtmController;
 use App\Http\Controllers\QldtOto\BienBanHopKtmController;
 use App\Http\Controllers\QldtOto\DatCabinTongDatController;
 use App\Http\Controllers\QldtOto\DatCabinPhuLuc1Controller;
+use App\Http\Controllers\QldtOto\GiayXacNhanHoanThanhController;
 use App\Http\Controllers\QldtOto\DatCabinPhuLuc5Controller;
 use App\Http\Controllers\QldtOto\DatCabinPhuLuc6Controller;
 use App\Http\Controllers\QldtOto\DatCabinBaoCaoTongHopController;
@@ -294,6 +295,14 @@ Route::prefix('qldt-oto')->name('qldtoto.')->group(function () {
     $slugTongDat = DatCabinTongDatController::SLUG;
     Route::get('/'.$slugTongDat, [DatCabinTongDatController::class, 'index'])->name(MenuQldt::tenRouteTrang($slugTongDat).'.index');
     Route::post('/'.$slugTongDat.'/xuat', [DatCabinTongDatController::class, 'export'])->name(MenuQldt::tenRouteTrang($slugTongDat).'.export');
+
+    $slugGxnHt = GiayXacNhanHoanThanhController::SLUG;
+    Route::get('/'.$slugGxnHt, [GiayXacNhanHoanThanhController::class, 'index'])->name(MenuQldt::tenRouteTrang($slugGxnHt).'.index');
+    Route::get('/'.$slugGxnHt.'/xuat-hoc-vien', [GiayXacNhanHoanThanhController::class, 'exportMot'])->name(MenuQldt::tenRouteTrang($slugGxnHt).'.export-mot');
+    Route::post('/'.$slugGxnHt.'/xuat-pdf/bat-dau', [GiayXacNhanHoanThanhController::class, 'exportTongStart'])->name(MenuQldt::tenRouteTrang($slugGxnHt).'.export-tong.start');
+    Route::post('/'.$slugGxnHt.'/xuat-pdf/add', [GiayXacNhanHoanThanhController::class, 'exportTongAdd'])->name(MenuQldt::tenRouteTrang($slugGxnHt).'.export-tong.add');
+    Route::post('/'.$slugGxnHt.'/xuat-pdf/pdf-step', [GiayXacNhanHoanThanhController::class, 'exportTongPdfStep'])->name(MenuQldt::tenRouteTrang($slugGxnHt).'.export-tong.pdf-step');
+    Route::get('/'.$slugGxnHt.'/xuat-pdf/tai/{job}', [GiayXacNhanHoanThanhController::class, 'exportTongDownload'])->name(MenuQldt::tenRouteTrang($slugGxnHt).'.export-tong.download');
 
     $slugPhuLuc1 = DatCabinPhuLuc1Controller::SLUG;
     Route::get('/'.$slugPhuLuc1, [DatCabinPhuLuc1Controller::class, 'index'])->name(MenuQldt::tenRouteTrang($slugPhuLuc1).'.index');
