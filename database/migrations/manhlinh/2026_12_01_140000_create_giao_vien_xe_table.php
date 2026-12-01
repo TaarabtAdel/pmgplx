@@ -5,14 +5,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Gán xe cho giáo viên PMGPLX (tách khỏi GiaoVien.GhiChu).
+ * Gán xe cho giáo viên PMGPLX (tách khỏi GiaoVien.GhiChu) — lưu trên MANHLINH.
  *
- *   php artisan migrate --path=database/migrations/pmgplx
+ *   php artisan migrate --database=sqlsrv_manhlinh --path=database/migrations/manhlinh
  *   php artisan db:seed --class=GiaoVienXeTuGhiChuSeeder --force
  */
 return new class extends Migration
 {
-    protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv_manhlinh';
 
     public function up(): void
     {

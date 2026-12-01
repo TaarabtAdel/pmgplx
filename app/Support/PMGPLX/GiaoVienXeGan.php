@@ -73,7 +73,7 @@ final class GiaoVienXeGan
             throw new \InvalidArgumentException('Biển số xe không hợp lệ.');
         }
 
-        DB::transaction(function () use ($maGv, $bienSo): void {
+        DB::connection('sqlsrv_manhlinh')->transaction(function () use ($maGv, $bienSo): void {
             GiaoVienXe::query()->where('MaGV', $maGv)->delete();
             if ($bienSo === '') {
                 return;

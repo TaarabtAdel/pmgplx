@@ -11,25 +11,36 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Tạo bảng GiaoVien_Xe (nếu chưa) + chuyển biển số từ GiaoVien.GhiChu sang bảng phụ, rồi xoá GhiChu.
+ * Tạo bảng GiaoVien_Xe trên MANHLINH (nếu chưa) + chuyển biển số từ GiaoVien.GhiChu
+ * (và/hoặc copy từ bảng cũ trên sqlsrv nếu còn), rồi xoá GhiChu khi đã gắn được.
  *
- *   php artisan migrate --path=database/migrations/pmgplx
+ *   php artisan migrate --database=sqlsrv_manhlinh --path=database/migrations/manhlinh
  *   php artisan db:seed --class=GiaoVienXeTuGhiChuSeeder --force
  */
 class GiaoVienXeTuGhiChuSeeder extends Seeder
 {
     public function run(): void
     {
-        if (! Schema::hasTable('GiaoVien_Xe')) {
+        $manhlinh = 'sqlsrv_manhlinh';
+
+        if (! Schema::connection($manhlinh)->hasTable('GiaoVien_Xe')) {
             Artisan::call('migrate', [
-                '--path' => 'database/migrations/pmgplx',
+                '--database' => $manhlinh,
+                '--path' => 'database/migrations/manhlinh',
                 '--force' => true,
             ]);
             $this->command?->info(trim(Artisan::output()));
         }
 
-        if (! Schema::hasTable('GiaoVien_Xe')) {
-            throw new \RuntimeException('Chưa có bảng GiaoVien_Xe — chạy migrate --path=database/migrations/pmgplx trước.');
+        if (! Schema::connection($manhlinh)->hasTable('GiaoVien_Xe')) {
+            throw new \RuntimeException(
+                'Chưa có bảng GiaoVien_Xe — chạy: php artisan migrate --database=sqlsrv_manhlinh --path=database/migrations/manhlinh'
+            );
+        }
+
+        $copied = $this->copyTuSqlsrvCuNeuCo();
+        if ($copied > 0) {
+            $this->command?->info("Đã copy {$copied} dòng từ sqlsrv.GiaoVien_Xe sang MANHLINH.");
         }
 
         $xeHopLe = XeTap::query()->pluck('BienSoXe')->map(fn ($b) => (string) $b)->flip();
@@ -43,46 +54,100 @@ class GiaoVienXeTuGhiChuSeeder extends Seeder
         $skipped = 0;
         $cleared = 0;
 
-        DB::transaction(function () use ($rows, $xeHopLe, &$inserted, &$skipped, &$cleared): void {
-            foreach ($rows as $gv) {
-                $ma = trim((string) $gv->MaGV);
-                $bien = trim((string) $gv->GhiChu);
-                if ($ma === '' || $bien === '') {
-                    continue;
-                }
+        foreach ($rows as $gv) {
+            $ma = trim((string) $gv->MaGV);
+            $bien = trim((string) $gv->GhiChu);
+            if ($ma === '' || $bien === '') {
+                continue;
+            }
 
-                if (! isset($xeHopLe[$bien])) {
-                    $skipped++;
-                    $this->command?->warn("Bỏ qua {$ma}: «{$bien}» không có trong XeTap — giữ GhiChu.");
+            if (! isset($xeHopLe[$bien])) {
+                $skipped++;
+                $this->command?->warn("Bỏ qua {$ma}: «{$bien}» không có trong XeTap — giữ GhiChu.");
 
-                    continue;
-                }
+                continue;
+            }
 
-                $exists = GiaoVienXe::query()
-                    ->where('MaGV', $ma)
-                    ->where('BienSoXe', $bien)
-                    ->exists();
+            $exists = GiaoVienXe::query()
+                ->where('MaGV', $ma)
+                ->where('BienSoXe', $bien)
+                ->exists();
 
-                if (! $exists) {
-                    GiaoVienXe::query()->where('MaGV', $ma)->update(['IsMacDinh' => false]);
-                    GiaoVienXe::query()->create([
-                        'MaGV' => $ma,
-                        'BienSoXe' => $bien,
-                        'IsMacDinh' => true,
-                        'NgayTao' => now(),
-                        'NgaySua' => now(),
-                    ]);
-                    $inserted++;
-                }
-
-                GiaoVien::query()->where('MaGV', $ma)->update([
-                    'GhiChu' => null,
+            if (! $exists) {
+                GiaoVienXe::query()->where('MaGV', $ma)->update(['IsMacDinh' => false]);
+                GiaoVienXe::query()->create([
+                    'MaGV' => $ma,
+                    'BienSoXe' => $bien,
+                    'IsMacDinh' => true,
+                    'NgayTao' => now(),
                     'NgaySua' => now(),
                 ]);
-                $cleared++;
+                $inserted++;
             }
-        });
 
-        $this->command?->info("GiaoVien_Xe: thêm {$inserted} dòng; xoá GhiChu {$cleared} GV; bỏ qua {$skipped} (biển không hợp lệ).");
+            GiaoVien::query()->where('MaGV', $ma)->update([
+                'GhiChu' => null,
+                'NgaySua' => now(),
+            ]);
+            $cleared++;
+        }
+
+        $this->dropBangCuTrenSqlsrv();
+
+        $this->command?->info(
+            "GiaoVien_Xe (MANHLINH): thêm từ GhiChu {$inserted} dòng; xoá GhiChu {$cleared} GV; bỏ qua {$skipped}."
+        );
+    }
+
+    private function copyTuSqlsrvCuNeuCo(): int
+    {
+        if (! Schema::connection('sqlsrv')->hasTable('GiaoVien_Xe')) {
+            return 0;
+        }
+
+        $old = DB::connection('sqlsrv')->table('GiaoVien_Xe')->get();
+        $n = 0;
+        foreach ($old as $row) {
+            $ma = trim((string) ($row->MaGV ?? ''));
+            $bien = trim((string) ($row->BienSoXe ?? ''));
+            if ($ma === '' || $bien === '') {
+                continue;
+            }
+            $exists = GiaoVienXe::query()
+                ->where('MaGV', $ma)
+                ->where('BienSoXe', $bien)
+                ->exists();
+            if ($exists) {
+                continue;
+            }
+            GiaoVienXe::query()->create([
+                'MaGV' => $ma,
+                'BienSoXe' => $bien,
+                'IsMacDinh' => (bool) ($row->IsMacDinh ?? true),
+                'NgayTao' => $row->NgayTao ?? now(),
+                'NgaySua' => $row->NgaySua ?? now(),
+            ]);
+            $n++;
+        }
+
+        return $n;
+    }
+
+    private function dropBangCuTrenSqlsrv(): void
+    {
+        if (! Schema::connection('sqlsrv')->hasTable('GiaoVien_Xe')) {
+            return;
+        }
+        Schema::connection('sqlsrv')->drop('GiaoVien_Xe');
+        $this->command?->warn('Đã xoá bảng cũ sqlsrv.GiaoVien_Xe (đã chuyển sang MANHLINH).');
+
+        // Xoá record migrate pmgplx cũ nếu còn (tránh confuse).
+        try {
+            DB::connection('sqlsrv')->table('migrations')
+                ->where('migration', '2026_12_01_140000_create_giao_vien_xe_table')
+                ->delete();
+        } catch (\Throwable) {
+            // ignore
+        }
     }
 }

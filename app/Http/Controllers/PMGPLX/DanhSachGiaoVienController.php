@@ -38,10 +38,13 @@ class DanhSachGiaoVienController extends Controller
         }
 
         if ($bienSo = trim((string) $request->input('bien_so_xe'))) {
-            $query->whereIn(
-                'MaGV',
-                GiaoVienXe::query()->where('BienSoXe', $bienSo)->select('MaGV')
-            );
+            // GiaoVien_Xe ở MANHLINH — không subquery chéo connection.
+            $maGvTheoXe = GiaoVienXe::query()
+                ->where('BienSoXe', $bienSo)
+                ->pluck('MaGV')
+                ->map(fn ($m) => (string) $m)
+                ->all();
+            $query->whereIn('MaGV', $maGvTheoXe !== [] ? $maGvTheoXe : ['__none__']);
         }
 
         $items = $query
