@@ -53,7 +53,7 @@
                 <div class="alert alert-danger">
                     <strong>Thay thế lịch theo khóa:</strong>
                     trước khi ghi, hệ thống sẽ xóa <strong>toàn bộ</strong> lịch TH / xe tập lái cũ
-                    (<code>IsKhoaHoc*=0</code>) của khóa:
+                    (có ngày) của khóa, rồi ghi mới với <code>IsKhoaHoc*=1</code>:
                     @foreach ($replaceMaKh as $maKh)
                         <code class="mr-1">{{ $maKh }}</code>
                     @endforeach

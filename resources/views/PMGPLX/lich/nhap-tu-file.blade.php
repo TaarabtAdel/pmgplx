@@ -42,9 +42,11 @@
             <div class="alert alert-danger mb-3">
                 <strong>Thay thế lịch theo khóa:</strong>
                 Khi xác nhận lưu, hệ thống sẽ <strong>xóa toàn bộ lịch thực hành cũ</strong>
-                (lịch giáo viên TH và lịch xe tập lái, <code>IsKhoaHoc*=0</code>)
+                (lịch giáo viên TH và lịch xe tập lái có ngày)
                 của <strong>mỗi mã khóa học</strong> có trong file đang nhập,
-                rồi ghi <strong>lịch mới</strong> từ file (các khóa không có trong file không bị đụng tới).
+                rồi ghi <strong>lịch mới</strong> từ file với
+                <code>IsKhoaHocGiaoVien=1</code> / <code>IsKhoaHocXeTap=1</code>
+                (các khóa không có trong file không bị đụng tới).
             </div>
             <div class="alert alert-warning mb-0">
                 <strong>Lưu ý:</strong>

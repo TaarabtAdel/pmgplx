@@ -51,7 +51,7 @@ class GiaoVienLichCrossKhoaChecker
         }
 
         $gvHit = KhoaHocGiaoVien::query()
-            ->where('IsKhoaHocGiaoVien', 0)
+            ->whereNotNull('NgayBD')
             ->where('MaKH', '!=', $forMaKh)
             ->where('NgayBD', '<', $kt)
             ->where('NgayKT', '>', $bd)
@@ -66,7 +66,7 @@ class GiaoVienLichCrossKhoaChecker
         }
 
         $xeHit = KhoaHocXeTap::query()
-            ->where('IsKhoaHocXeTap', 0)
+            ->whereNotNull('NgayBD')
             ->where('MaKH', '!=', $forMaKh)
             ->where('NgayBD', '<', $kt)
             ->where('NgayKT', '>', $bd)
@@ -124,7 +124,7 @@ class GiaoVienLichCrossKhoaChecker
         $hits = [];
 
         $gvRows = KhoaHocGiaoVien::query()
-            ->where('IsKhoaHocGiaoVien', 0)
+            ->whereNotNull('NgayBD')
             ->where('MaKH', '!=', $forMaKh)
             ->where('NgayBD', '<', $kt)
             ->where('NgayKT', '>', $bd)
@@ -148,7 +148,7 @@ class GiaoVienLichCrossKhoaChecker
 
         if ($includeXe) {
             $xeRows = KhoaHocXeTap::query()
-                ->where('IsKhoaHocXeTap', 0)
+                ->whereNotNull('NgayBD')
                 ->where('MaKH', '!=', $forMaKh)
                 ->where('NgayBD', '<', $kt)
                 ->where('NgayKT', '>', $bd)
@@ -332,7 +332,7 @@ class GiaoVienLichCrossKhoaChecker
         }
 
         $query = KhoaHocXeTap::query()
-            ->where('IsKhoaHocXeTap', 0)
+            ->whereNotNull('NgayBD')
             ->where('NgayBD', '<', $kt)
             ->where('NgayKT', '>', $bd);
 
@@ -521,7 +521,6 @@ class GiaoVienLichCrossKhoaChecker
         $gvRows = KhoaHocGiaoVien::query()
             ->where('MaKH', $maKh)
             ->where('LoaiGV', 'TH')
-            ->where('IsKhoaHocGiaoVien', 0)
             ->whereNotNull('NgayBD')
             ->orderBy('NgayBD')
             ->get(['MaGV', 'NgayBD', 'NgayKT']);
@@ -538,7 +537,6 @@ class GiaoVienLichCrossKhoaChecker
 
         $xeRows = KhoaHocXeTap::query()
             ->where('MaKH', $maKh)
-            ->where('IsKhoaHocXeTap', 0)
             ->whereNotNull('NgayBD')
             ->orderBy('NgayBD')
             ->get(['MaGV', 'NgayBD', 'NgayKT']);

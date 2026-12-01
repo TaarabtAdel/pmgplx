@@ -74,6 +74,44 @@ final class MenuQldt
         return config('menu_qldt.tabs', []);
     }
 
+    /**
+     * Làm phẳng cây menu để hiển thị dạng bảng trên trang chủ QLĐT.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array{loai: 'nhom'|'la', cap: int, stt: ?int, title: string, mo_ta: string, url: string}>
+     */
+    public static function hangBang(array $items, int $cap = 0, int &$sttLa = 0): array
+    {
+        $out = [];
+        foreach ($items as $item) {
+            $title = (string) ($item['title'] ?? '');
+            $moTa = (string) ($item['mo_ta'] ?? '');
+            if (! empty($item['children'])) {
+                $out[] = [
+                    'loai' => 'nhom',
+                    'cap' => $cap,
+                    'stt' => null,
+                    'title' => $title,
+                    'mo_ta' => $moTa,
+                    'url' => '#',
+                ];
+                $out = array_merge($out, self::hangBang($item['children'], $cap + 1, $sttLa));
+            } else {
+                $sttLa++;
+                $out[] = [
+                    'loai' => 'la',
+                    'cap' => $cap,
+                    'stt' => $sttLa,
+                    'title' => $title,
+                    'mo_ta' => $moTa,
+                    'url' => self::url($item),
+                ];
+            }
+        }
+
+        return $out;
+    }
+
     /** @return list<string> */
     public static function tatCaTrang(): array
     {

@@ -628,13 +628,14 @@ class NhapLichTuFileController extends Controller
             DB::beginTransaction();
 
             if (! $this->isSlotReplaceImport() && $replaceMaKh !== []) {
+                // Xóa buổi lịch (có NgayBD); giữ dòng gán khóa (Is=1, không ngày).
                 $wipedGv = KhoaHocGiaoVien::query()
                     ->whereIn('MaKH', $replaceMaKh)
-                    ->where('IsKhoaHocGiaoVien', 0)
+                    ->whereNotNull('NgayBD')
                     ->delete();
                 $wipedXe = KhoaHocXeTap::query()
                     ->whereIn('MaKH', $replaceMaKh)
-                    ->where('IsKhoaHocXeTap', 0)
+                    ->whereNotNull('NgayBD')
                     ->delete();
             }
 
@@ -700,7 +701,7 @@ class NhapLichTuFileController extends Controller
                     'NgaySua' => $now,
                     'NgayBD' => $ngayBD,
                     'NgayKT' => $ngayKT,
-                    'IsKhoaHocGiaoVien' => 0,
+                    'IsKhoaHocGiaoVien' => 1,
                     'MaMonHoc' => $dbMon['MaMonHoc'],
                     'TenMonHoc' => $dbMon['TenMonHoc'],
                 ]);
@@ -762,7 +763,7 @@ class NhapLichTuFileController extends Controller
                     'NgayKT' => $ngayKT,
                     'NgayTao' => $now,
                     'NgaySua' => $now,
-                    'IsKhoaHocXeTap' => 0,
+                    'IsKhoaHocXeTap' => 1,
                     'TenGV' => $row['TenGV'],
                 ]);
 
@@ -901,7 +902,7 @@ class NhapLichTuFileController extends Controller
             $gvRecords = KhoaHocGiaoVien::query()
                 ->where('MaGV', $maGv)
                 ->where('MaKH', $maKh)
-                ->where('IsKhoaHocGiaoVien', 0)
+                ->where('IsKhoaHocGiaoVien', 1)
                 ->whereDate('NgayBD', $ngay)
                 ->orderBy('MaLichLV')
                 ->get();
@@ -909,7 +910,7 @@ class NhapLichTuFileController extends Controller
             $xeRecords = KhoaHocXeTap::query()
                 ->where('MaGV', $maGv)
                 ->where('MaKH', $maKh)
-                ->where('IsKhoaHocXeTap', 0)
+                ->where('IsKhoaHocXeTap', 1)
                 ->whereDate('NgayBD', $ngay)
                 ->orderBy('MaLichSD')
                 ->get();
@@ -972,10 +973,10 @@ class NhapLichTuFileController extends Controller
         $replaceMaKh = $this->maKhoaHocInImport($gvRows, $xeRows);
         $replaceWipeGv = $this->isSlotReplaceImport() || $replaceMaKh === []
             ? 0
-            : KhoaHocGiaoVien::query()->whereIn('MaKH', $replaceMaKh)->where('IsKhoaHocGiaoVien', 0)->count();
+            : KhoaHocGiaoVien::query()->whereIn('MaKH', $replaceMaKh)->whereNotNull('NgayBD')->count();
         $replaceWipeXe = $this->isSlotReplaceImport() || $replaceMaKh === []
             ? 0
-            : KhoaHocXeTap::query()->whereIn('MaKH', $replaceMaKh)->where('IsKhoaHocXeTap', 0)->count();
+            : KhoaHocXeTap::query()->whereIn('MaKH', $replaceMaKh)->whereNotNull('NgayBD')->count();
         $lichGv = [];
         $lichGvSkip = [];
         $lichGvUpdate = [];
@@ -1008,7 +1009,7 @@ class NhapLichTuFileController extends Controller
                 'NgaySua' => $now,
                 'NgayBD' => $row['NgayBD'],
                 'NgayKT' => $row['NgayKT'],
-                'IsKhoaHocGiaoVien' => 0,
+                'IsKhoaHocGiaoVien' => 1,
                 'MaMonHoc' => $dbMon['MaMonHoc'],
                 'TenMonHoc' => $dbMon['TenMonHoc'],
             ];
@@ -1055,7 +1056,7 @@ class NhapLichTuFileController extends Controller
                 'NgayKT' => $row['NgayKT'],
                 'NgayTao' => $now,
                 'NgaySua' => $now,
-                'IsKhoaHocXeTap' => 0,
+                'IsKhoaHocXeTap' => 1,
             ];
 
             if ($xeHit !== null) {
@@ -1899,7 +1900,7 @@ class NhapLichTuFileController extends Controller
 
         $exact = KhoaHocGiaoVien::query()
             ->where('MaKH', $maKh)
-            ->where('IsKhoaHocGiaoVien', 0)
+            ->where('IsKhoaHocGiaoVien', 1)
             ->where('NgayBD', $bd)
             ->where('NgayKT', $kt)
             ->orderBy('MaLichLV')
@@ -1911,7 +1912,7 @@ class NhapLichTuFileController extends Controller
 
         return KhoaHocGiaoVien::query()
             ->where('MaKH', $maKh)
-            ->where('IsKhoaHocGiaoVien', 0)
+            ->where('IsKhoaHocGiaoVien', 1)
             ->where('NgayBD', '<', $kt)
             ->where('NgayKT', '>', $bd)
             ->orderBy('MaLichLV')
@@ -1930,7 +1931,7 @@ class NhapLichTuFileController extends Controller
 
         $exact = KhoaHocXeTap::query()
             ->where('MaKH', $maKh)
-            ->where('IsKhoaHocXeTap', 0)
+            ->where('IsKhoaHocXeTap', 1)
             ->where('NgayBD', $bd)
             ->where('NgayKT', $kt)
             ->orderBy('MaLichSD')
@@ -1942,7 +1943,7 @@ class NhapLichTuFileController extends Controller
 
         return KhoaHocXeTap::query()
             ->where('MaKH', $maKh)
-            ->where('IsKhoaHocXeTap', 0)
+            ->where('IsKhoaHocXeTap', 1)
             ->where('NgayBD', '<', $kt)
             ->where('NgayKT', '>', $bd)
             ->orderBy('MaLichSD')
@@ -1958,7 +1959,7 @@ class NhapLichTuFileController extends Controller
         return KhoaHocGiaoVien::query()
             ->where('MaKH', $maKh)
             ->where('MaGV', $maGv)
-            ->where('IsKhoaHocGiaoVien', 0)
+            ->where('IsKhoaHocGiaoVien', 1)
             ->where('NgayBD', '<', $kt)
             ->where('NgayKT', '>', $bd)
             ->orderBy('MaLichLV')
