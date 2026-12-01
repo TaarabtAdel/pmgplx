@@ -104,6 +104,10 @@
                             <th>Số hồ sơ</th>
                             <th>Mã khóa học</th>
                             <th>Hạng GPLX</th>
+                            <th>SoCCN</th>
+                            <th>SoGiayCNTN</th>
+                            <th>Ngày QĐ TN</th>
+                            <th>TT_XuLy</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -128,11 +132,15 @@
                                 <td>{{ $row->SoCMT }}</td>
                                 <td>{{ $row->SoHoSo }}</td>
                                 <td>{{ $row->MaKhoaHoc }}</td>
-                                <td>{{ $row->HangGPLX }}</td>
+                                <td>{{ $row->HangGPLX ?: $row->HangDaoTao }}</td>
+                                <td><code>{{ trim((string) ($row->SoCCN ?? '')) !== '' ? $row->SoCCN : '—' }}</code></td>
+                                <td class="small">{{ trim((string) ($row->SoGiayCNTN ?? '')) !== '' ? $row->SoGiayCNTN : '—' }}</td>
+                                <td>{{ $row->NgayRaQDTN ? \Carbon\Carbon::parse($row->NgayRaQDTN)->format('d/m/Y') : '—' }}</td>
+                                <td>{{ $row->TT_XuLy ?: '—' }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="text-center py-4">Không có dữ liệu</td>
+                                <td colspan="13" class="text-center py-4">Không có dữ liệu</td>
                             </tr>
                         @endforelse
                     </tbody>

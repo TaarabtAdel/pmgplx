@@ -11,8 +11,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Giáo viên không thể dạy cùng khung giờ (NgayBD–NgayKT) ở hai khóa học (MaKH) khác nhau.
- * Xe tập: cùng biển số + trùng khung giờ thì không cho hai GV khác nhau (ca sáng / ca chiều không trùng giờ thì được).
+ * Quy tắc trùng lịch nhập từ file / PMGPLX:
+ * 1) Một GV không được chồng khung giờ với khóa khác (KhoaHocGiaoVien / KhoaHocXeTap).
+ * 2) Hai GV khác nhau (vd. sáng / chiều) dùng chung một xe không được chồng khung giờ
+ *    (cùng khóa hay khác khóa) — xe chỉ chạy một ca tại một thời điểm.
  */
 class GiaoVienLichCrossKhoaChecker
 {
@@ -323,6 +325,9 @@ class GiaoVienLichCrossKhoaChecker
     ): ?KhoaHocXeTap {
         $maGvNorm = DatPhanCongHocVienSaver::normalizeMaGiaoVien($maGv);
         $plateNorm = LichExcelBienSo::normalize($bienSoXe);
+        if ($plateNorm === '' && trim($maGv) !== '') {
+            $plateNorm = LichExcelBienSo::normalize(GiaoVienXeGan::bienSoMacDinh($maGv));
+        }
 
         try {
             $bd = Carbon::parse($ngayBD);
@@ -344,9 +349,10 @@ class GiaoVienLichCrossKhoaChecker
         }
 
         foreach ($query->orderBy('MaLichSD')->limit(200)->get() as $row) {
-            $sameGv = self::maGvMatches((string) $row->MaGV, $maGvNorm);
+            $sameGv = $maGvNorm !== '' && self::maGvMatches((string) $row->MaGV, $maGvNorm);
             $samePlate = $plateNorm !== '' && LichExcelBienSo::normalize((string) $row->BienSoXe) === $plateNorm;
 
+            // Cùng GV (mọi khóa còn lại) hoặc cùng xe với GV khác / khóa khác → xung đột.
             if ($sameGv || $samePlate) {
                 return $row;
             }
@@ -356,24 +362,110 @@ class GiaoVienLichCrossKhoaChecker
     }
 
     /**
-     * Trong cùng file import: hai GV khác nhau, cùng xe, trùng khung giờ.
+     * Trong cùng file import: cùng một GV, khác khóa, chồng khung giờ.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return int số dòng được đánh conflict mới
+     */
+    public static function markCrossKhoaConflictsAmongImportRows(array &$rows): int
+    {
+        $pending = [];
+        foreach ($rows as $index => $row) {
+            if (! empty($row['skip_save']) || ! empty($row['conflict'])) {
+                continue;
+            }
+            $maGv = DatPhanCongHocVienSaver::normalizeMaGiaoVien((string) ($row['MaGV'] ?? ''));
+            $maKh = trim((string) ($row['MaKH'] ?? ''));
+            if ($maGv === '' || $maKh === '') {
+                continue;
+            }
+            try {
+                $bd = Carbon::parse((string) ($row['NgayBD'] ?? ''));
+                $kt = Carbon::parse((string) ($row['NgayKT'] ?? ''));
+            } catch (\Throwable) {
+                continue;
+            }
+            $pending[] = [
+                'index' => $index,
+                'ma_gv' => $maGv,
+                'ma_kh' => $maKh,
+                'bd' => $bd,
+                'kt' => $kt,
+            ];
+        }
+
+        $marked = 0;
+        $count = count($pending);
+        for ($a = 0; $a < $count; $a++) {
+            for ($b = $a + 1; $b < $count; $b++) {
+                $left = $pending[$a];
+                $right = $pending[$b];
+                if ($left['ma_gv'] !== $right['ma_gv'] || $left['ma_kh'] === $right['ma_kh']) {
+                    continue;
+                }
+                if (! ($left['bd']->lt($right['kt']) && $left['kt']->gt($right['bd']))) {
+                    continue;
+                }
+                foreach ([$left, $right] as $slot) {
+                    $idx = $slot['index'];
+                    if (! empty($rows[$idx]['conflict'])) {
+                        continue;
+                    }
+                    $other = $slot === $left ? $right : $left;
+                    $rows[$idx]['conflict'] = true;
+                    $rows[$idx]['trung_chi_tiet'] = sprintf(
+                        'cùng file: khóa %s, %s',
+                        $other['ma_kh'],
+                        self::formatRangeLabel(
+                            $other['bd']->format('Y-m-d H:i:s'),
+                            $other['kt']->format('Y-m-d H:i:s')
+                        )
+                    );
+                    $rows[$idx]['ghi_chu'] = 'Trùng lịch GV khóa khác (trong file nhập)';
+                    $marked++;
+                }
+            }
+        }
+
+        return $marked;
+    }
+
+    /**
+     * Trong cùng file import: hai GV khác nhau, cùng xe, chồng khung giờ
+     * (ca sáng / ca chiều chung xe không được trùng giờ).
      *
      * @param  list<array<string, mixed>>  $rows
      * @return int số dòng được đánh conflict mới
      */
     public static function markSharedXeConflictsAmongImportRows(array &$rows): int
     {
+        $maGvs = [];
+        foreach ($rows as $row) {
+            if (! empty($row['skip_save'])) {
+                continue;
+            }
+            $ma = trim((string) ($row['MaGV'] ?? ''));
+            if ($ma !== '') {
+                $maGvs[] = $ma;
+            }
+        }
+        $xeMacDinh = GiaoVienXeGan::mapTheoMaGv(array_values(array_unique($maGvs)));
+
         $pending = [];
         foreach ($rows as $index => $row) {
             if (! empty($row['skip_save'])) {
                 continue;
             }
-            $plate = self::bienSoTuDongImport($row);
-            if ($plate === '') {
+            $maGvRaw = trim((string) ($row['MaGV'] ?? ''));
+            $maGv = DatPhanCongHocVienSaver::normalizeMaGiaoVien($maGvRaw);
+            if ($maGv === '') {
                 continue;
             }
-            $maGv = DatPhanCongHocVienSaver::normalizeMaGiaoVien((string) ($row['MaGV'] ?? ''));
-            if ($maGv === '') {
+            $plate = self::bienSoTuDongImport($row);
+            if ($plate === '') {
+                $plate = LichExcelBienSo::normalize((string) ($xeMacDinh[$maGvRaw] ?? ''));
+            }
+            if ($plate === '') {
                 continue;
             }
             try {
@@ -417,11 +509,12 @@ class GiaoVienLichCrossKhoaChecker
                             $other['ma_gv'],
                             $other['ma_kh'] !== '' ? $other['ma_kh'] : '—',
                             self::formatRangeLabel(
-                                $slot['bd']->format('Y-m-d H:i:s'),
-                                $slot['kt']->format('Y-m-d H:i:s')
+                                $other['bd']->format('Y-m-d H:i:s'),
+                                $other['kt']->format('Y-m-d H:i:s')
                             )
                         );
-                        $rows[$idx]['ghi_chu'] = 'Trùng xe '.$slot['plate'].' (GV khác, cùng khung giờ)';
+                        $rows[$idx]['ghi_chu'] = 'Trùng xe '.$slot['plate']
+                            .' (GV sáng/chiều khác nhau, cùng khung giờ — một xe không chạy hai ca chồng giờ)';
                         $marked++;
                     }
                 }
@@ -439,6 +532,17 @@ class GiaoVienLichCrossKhoaChecker
     {
         $errors = [];
         $pending = [];
+        $maGvs = [];
+        foreach ($xeRows as $row) {
+            if (! empty($row['_skip_reason'])) {
+                continue;
+            }
+            $ma = trim((string) ($row['MaGV'] ?? ''));
+            if ($ma !== '') {
+                $maGvs[] = $ma;
+            }
+        }
+        $xeMacDinh = GiaoVienXeGan::mapTheoMaGv(array_values(array_unique($maGvs)));
 
         foreach ($xeRows as $index => $row) {
             if (! empty($row['_skip_reason'])) {
@@ -447,12 +551,16 @@ class GiaoVienLichCrossKhoaChecker
             if (! isset($row['NgayBD'], $row['NgayKT'])) {
                 continue;
             }
-            $plate = LichExcelBienSo::normalize((string) ($row['BienSoXe'] ?? ''));
-            if ($plate === '') {
+            $maGvRaw = trim((string) ($row['MaGV'] ?? ''));
+            $maGv = DatPhanCongHocVienSaver::normalizeMaGiaoVien($maGvRaw);
+            if ($maGv === '') {
                 continue;
             }
-            $maGv = DatPhanCongHocVienSaver::normalizeMaGiaoVien((string) ($row['MaGV'] ?? ''));
-            if ($maGv === '') {
+            $plate = LichExcelBienSo::normalize((string) ($row['BienSoXe'] ?? ''));
+            if ($plate === '') {
+                $plate = LichExcelBienSo::normalize((string) ($xeMacDinh[$maGvRaw] ?? ''));
+            }
+            if ($plate === '') {
                 continue;
             }
             try {

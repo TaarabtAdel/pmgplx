@@ -64,7 +64,7 @@
                             <th>Số GCN HT (F)</th>
                             <th>Số GCN PM cũ (G)</th>
                             <th>Mã ĐK cũ</th>
-                            <th>SoCCN hiện tại</th>
+                            <th>SoCCN / SoGiayCNTN hiện tại</th>
                             <th>Thay đổi</th>
                             <th>Trạng thái</th>
                             <th style="width: 5.5rem;"></th>
@@ -98,7 +98,10 @@
                                 <td class="small">{{ $row['so_giay_ht'] ?: '—' }}</td>
                                 <td><code>{{ $row['so_ccn_file'] ?: '—' }}</code></td>
                                 <td class="small">{{ $row['ma_dk_cu'] ?: '—' }}</td>
-                                <td>{{ $row['so_ccn_hien_tai'] !== null && $row['so_ccn_hien_tai'] !== '' ? $row['so_ccn_hien_tai'] : '—' }}</td>
+                                <td class="small">
+                                    <div>SoCCN: <code>{{ $row['so_ccn_hien_tai'] !== null && $row['so_ccn_hien_tai'] !== '' ? $row['so_ccn_hien_tai'] : '—' }}</code></div>
+                                    <div>SoGiay: <code>{{ $row['so_giay_cntn_hien_tai'] !== null && $row['so_giay_cntn_hien_tai'] !== '' ? $row['so_giay_cntn_hien_tai'] : '—' }}</code></div>
+                                </td>
                                 <td class="small">
                                     @forelse ($row['changes'] ?? [] as $chg)
                                         <div>{{ $chg }}</div>

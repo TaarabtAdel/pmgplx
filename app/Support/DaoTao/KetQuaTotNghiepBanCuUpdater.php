@@ -312,10 +312,17 @@ final class KetQuaTotNghiepBanCuUpdater
 
         $hv = $candidates[0];
 
-        $payload = ['SoCCN' => $soCcn];
+        // PM cũ nhập số GCN vào 2 ô UI → 2 cột DB riêng; cùng giá trị cột G (vd. C1-1799).
+        $payload = [
+            'SoCCN' => $soCcn,
+            'SoGiayCNTN' => $soCcn,
+        ];
         $changes = [];
         if ((string) ($hv['so_ccn'] ?? '') !== $soCcn) {
             $changes[] = 'SoCCN: '.((string) ($hv['so_ccn'] ?? '') !== '' ? $hv['so_ccn'] : '∅').' → '.$soCcn;
+        }
+        if ((string) ($hv['so_giay_cntn'] ?? '') !== $soCcn) {
+            $changes[] = 'SoGiayCNTN: '.((string) ($hv['so_giay_cntn'] ?? '') !== '' ? $hv['so_giay_cntn'] : '∅').' → '.$soCcn;
         }
 
         if ($ngayQd !== null && $ngayQd !== '' && ($hv['ngay_ra_qdtn'] ?? null) !== $ngayQd) {
@@ -376,7 +383,7 @@ final class KetQuaTotNghiepBanCuUpdater
         if (! Schema::connection(self::CONNECTION)->hasTable('NguoiLX_HoSo')) {
             throw new \RuntimeException('Không kết nối được bảng NguoiLX_HoSo trên PM bản cũ.');
         }
-        foreach (['SoCCN', 'NgayRaQDTN', 'TT_XuLy'] as $col) {
+        foreach (['SoCCN', 'SoGiayCNTN', 'NgayRaQDTN', 'TT_XuLy'] as $col) {
             if (! Schema::connection(self::CONNECTION)->hasColumn('NguoiLX_HoSo', $col)) {
                 throw new \RuntimeException('PM bản cũ thiếu cột '.$col.'.');
             }

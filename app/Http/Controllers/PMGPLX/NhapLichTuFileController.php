@@ -16,6 +16,7 @@ use App\Support\PMGPLX\LichExcelNoiDungSkip;
 use App\Support\PMGPLX\LichExcelTimeParser;
 use App\Support\DaoTao\DatPhanCongHocVienSaver;
 use App\Support\PMGPLX\GiaoVienLichCrossKhoaChecker;
+use App\Support\PMGPLX\GiaoVienXeGan;
 use App\Support\PMGPLX\KiemTraGiaoVienNhapLich;
 use App\Support\PMGPLX\LichGvMonHoc;
 use Carbon\Carbon;
@@ -292,6 +293,7 @@ class NhapLichTuFileController extends Controller
         }
         unset($row);
 
+        $conflictCount += GiaoVienLichCrossKhoaChecker::markCrossKhoaConflictsAmongImportRows($rows);
         $conflictCount += GiaoVienLichCrossKhoaChecker::markSharedXeConflictsAmongImportRows($rows);
 
         $save['gv_rows'] = $rows;
@@ -449,6 +451,7 @@ class NhapLichTuFileController extends Controller
         }
         unset($row);
 
+        $conflictCount += GiaoVienLichCrossKhoaChecker::markCrossKhoaConflictsAmongImportRows($rows);
         $conflictCount += GiaoVienLichCrossKhoaChecker::markSharedXeConflictsAmongImportRows($rows);
 
         $save['xe_rows'] = $rows;
@@ -1998,10 +2001,17 @@ class NhapLichTuFileController extends Controller
             return $plate;
         }
 
-        return LichExcelBienSo::extractFromTuDong(
+        $fromTuDong = LichExcelBienSo::extractFromTuDong(
             (string) ($row['noi_dung'] ?? ''),
             (string) ($row['chi_tiet'] ?? '')
-        ) ?? '';
+        );
+        if ($fromTuDong !== null && $fromTuDong !== '') {
+            return $fromTuDong;
+        }
+
+        return LichExcelBienSo::normalize(
+            GiaoVienXeGan::bienSoMacDinh((string) ($row['MaGV'] ?? ''))
+        );
     }
 
     private function moTaTrungXeChungKhungGio(string $maGvImport, KhoaHocXeTap $hit): string

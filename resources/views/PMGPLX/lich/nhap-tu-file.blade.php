@@ -29,10 +29,15 @@
                 </li>
                 <li class="mb-2">
                     Màn <strong>Lịch giáo viên</strong>: sửa giờ nếu cần (định dạng <strong>24 giờ</strong>, vd. <code>05:59</code>).
-                    Chỉ cảnh báo trùng lịch GV <strong>khóa khác</strong>. Tiếp tục sang lịch xe.
+                    Hệ thống chặn theo 2 quy tắc:
+                    <ul class="mb-0 mt-1">
+                        <li><strong>1 GV không chồng giờ với khóa khác</strong> (đã có trên PM hoặc trong cùng file).</li>
+                        <li><strong>GV sáng và GV chiều dùng chung một xe</strong> không được chồng khung giờ
+                            (một xe chỉ chạy một ca tại một thời điểm) — kể cả cùng khóa.</li>
+                    </ul>
                 </li>
                 <li class="mb-2">
-                    Màn <strong>Lịch xe tập lái</strong>: kiểm tra biển số và địa điểm.
+                    Màn <strong>Lịch xe tập lái</strong>: kiểm tra biển số và địa điểm (cùng quy tắc xe chung ở trên).
                     Dòng có <strong>Tự động</strong> (nền tím) cần <strong>dò lại xe tập</strong> trước khi tiếp tục.
                 </li>
                 <li class="mb-2">

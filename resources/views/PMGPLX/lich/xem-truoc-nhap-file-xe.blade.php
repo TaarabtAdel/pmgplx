@@ -86,7 +86,8 @@
 
             @if ($conflictCount > 0)
                 <div class="alert alert-warning">
-                    Dòng nền đỏ trùng lịch xe/GV <strong>khóa khác</strong> — không lưu được; cần sửa Excel hoặc lịch PMGPLX.
+                    Dòng nền đỏ bị trùng: cùng xe với GV khác chồng giờ (sáng/chiều chung xe), hoặc GV/xe chồng khóa khác —
+                    không lưu được; cần sửa Excel hoặc lịch PMGPLX.
                 </div>
             @endif
 

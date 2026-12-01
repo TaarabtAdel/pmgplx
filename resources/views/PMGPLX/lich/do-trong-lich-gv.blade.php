@@ -16,7 +16,7 @@
     <div class="d-flex flex-wrap align-items-center mb-3">
         <h5 class="mb-2 mr-3">Dò lịch trống giáo viên</h5>
         <a href="{{ route('pmgplx.lich.gv.index') }}" class="btn btn-sm btn-outline-secondary mb-2 mr-1">← Danh sách lịch GV</a>
-        <a href="{{ route('pmgplx.lich.gv.do-trung') }}" class="btn btn-sm btn-outline-secondary mb-2">Dò trùng lịch</a>
+        <a href="{{ route('pmgplx.lich.gv.do-trung') }}" class="btn btn-sm btn-outline-secondary mb-2">Sang trang tìm GV chồng giờ</a>
     </div>
 
     <div class="card card-panel mb-3">

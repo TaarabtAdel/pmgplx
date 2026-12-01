@@ -47,6 +47,10 @@
             <div class="alert alert-info">
                 Không có địa điểm. Có thể sửa trực tiếp trên từng dòng trước khi tiếp tục.
                 Thời gian nhập theo <strong>24 giờ</strong> (ví dụ <code>05:59</code>, <code>13:59</code>).
+                <hr class="my-2">
+                <strong>Kiểm tra trùng:</strong>
+                (1) cùng GV không chồng giờ với <em>khóa khác</em>;
+                (2) hai GV khác nhau (sáng/chiều) <em>chung một xe</em> không chồng giờ — một xe không chạy hai ca cùng lúc.
             </div>
 
             @if ($skipCount > 0)
@@ -67,7 +71,8 @@
 
             @if ($conflictCount > 0)
                 <div class="alert alert-warning">
-                    Dòng nền đỏ trùng lịch giáo viên <strong>khóa khác</strong> — không lưu được; cần sửa Excel hoặc lịch PMGPLX.
+                    Dòng nền đỏ bị trùng: GV chồng giờ với khóa khác, hoặc hai GV chung xe chồng khung giờ —
+                    không lưu được; cần sửa Excel / giờ / xe hoặc lịch PMGPLX.
                 </div>
             @endif
 

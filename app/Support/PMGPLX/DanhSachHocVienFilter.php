@@ -60,6 +60,10 @@ final class DanhSachHocVienFilter
             'h.MaKhoaHoc',
             'h.HangGPLX',
             'h.HangDaoTao',
+            'h.SoCCN',
+            'h.SoGiayCNTN',
+            'h.NgayRaQDTN',
+            'h.TT_XuLy',
         ];
     }
 

@@ -12,7 +12,7 @@ use Illuminate\View\View;
 
 class DoTrungLichGiaoVienController extends Controller
 {
-    /** Giá trị select «Tất cả giáo viên» — client quét lần lượt từng mã. */
+    /** Giá trị select «Tất cả giáo viên» — client quét lần lượt từng mã / từng xe. */
     public const MA_GV_ALL = '__ALL__';
 
     public function show(Request $request): View|JsonResponse
@@ -23,8 +23,28 @@ class DoTrungLichGiaoVienController extends Controller
             || $request->wantsJson()
             || $request->ajax();
 
-        if ($submitted && ($input['ma_gv'] ?? '') === self::MA_GV_ALL && ! $wantJson) {
-            // Full-page submit «tất cả» không chạy một phát — UI JS quét từng GV.
+        $mode = (string) ($input['mode'] ?? GiaoVienLichTrungScanner::MODE_BY_GV);
+        if ($mode === GiaoVienLichTrungScanner::MODE_BY_RANGE) {
+            $mode = GiaoVienLichTrungScanner::MODE_BY_GV;
+            $input['mode'] = $mode;
+        }
+        $isAllGv = ($input['ma_gv'] ?? '') === self::MA_GV_ALL;
+
+        // AJAX: lấy danh sách biển số để quét từng xe.
+        if ($wantJson && $request->boolean('list_plates') && $mode === GiaoVienLichTrungScanner::MODE_BY_XE) {
+            $listed = GiaoVienLichTrungScanner::listPlatesInRange($input);
+
+            return response()->json(
+                $listed,
+                ($listed['ok'] ?? false) ? 200 : 422,
+                [],
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+        }
+
+        // «Tất cả» + by_gv / by_xe → JS quét AJAX; full-page không chạy một phát.
+        if ($submitted && $isAllGv && ! $wantJson
+            && in_array($mode, [GiaoVienLichTrungScanner::MODE_BY_GV, GiaoVienLichTrungScanner::MODE_BY_XE], true)) {
             return view('PMGPLX.lich.do-trung-lich-gv', [
                 'khoaHocs' => $this->khoaHocs(),
                 'giaoViens' => $this->giaoViens(),
@@ -32,16 +52,17 @@ class DoTrungLichGiaoVienController extends Controller
                 'result' => null,
                 'submitted' => false,
                 'maGvAll' => self::MA_GV_ALL,
+                'autoStartAll' => true,
             ]);
         }
 
         $result = null;
         if ($submitted) {
-            if (($input['ma_gv'] ?? '') === self::MA_GV_ALL) {
+            if ($isAllGv && $mode === GiaoVienLichTrungScanner::MODE_BY_GV) {
                 $result = [
                     'ok' => false,
                     'errors' => ['Chọn một giáo viên, hoặc dùng nút chạy để quét lần lượt «Tất cả giáo viên».'],
-                    'mode' => $input['mode'],
+                    'mode' => $mode,
                     'filters' => $input,
                     'pairs' => [],
                     'probe_hits' => [],
@@ -51,9 +72,31 @@ class DoTrungLichGiaoVienController extends Controller
                         'slots_truncated' => false,
                         'pairs_total' => 0,
                         'pairs_shown' => 0,
+                        'pair_kind' => 'gv_cross_khoa',
+                    ],
+                ];
+            } elseif ($isAllGv && $mode === GiaoVienLichTrungScanner::MODE_BY_XE
+                && trim((string) ($input['bien_so_xe'] ?? '')) === '') {
+                $result = [
+                    'ok' => false,
+                    'errors' => ['Chế độ chung xe + Tất cả cần quét AJAX từng biển số (list_plates → bien_so_xe).'],
+                    'mode' => $mode,
+                    'filters' => $input,
+                    'pairs' => [],
+                    'probe_hits' => [],
+                    'stats' => [
+                        'probe_hit_count' => 0,
+                        'slots_loaded' => 0,
+                        'slots_truncated' => false,
+                        'pairs_total' => 0,
+                        'pairs_shown' => 0,
+                        'pair_kind' => 'shared_xe',
                     ],
                 ];
             } else {
+                if ($isAllGv) {
+                    $input['ma_gv'] = '';
+                }
                 $result = GiaoVienLichTrungScanner::scan($input);
             }
         }
@@ -74,6 +117,7 @@ class DoTrungLichGiaoVienController extends Controller
             'result' => $result,
             'submitted' => $submitted,
             'maGvAll' => self::MA_GV_ALL,
+            'autoStartAll' => false,
         ]);
     }
 
@@ -106,6 +150,7 @@ class DoTrungLichGiaoVienController extends Controller
             'loai_gv' => $request->input('loai_gv', 'TH'),
             'only_cross_khoa' => $request->boolean('only_cross_khoa', true),
             'trang_thai' => $request->input('trang_thai', '1'),
+            'bien_so_xe' => $request->input('bien_so_xe', ''),
         ];
     }
 }
