@@ -29,6 +29,7 @@ use App\Http\Controllers\DaoTao\NhapFileSdtSaleHocVienController;
 use App\Http\Controllers\DaoTao\NhapFileTienDoDaoTaoController;
 use App\Http\Controllers\DaoTao\NhapKetQuaDaoTaoController;
 use App\Http\Controllers\DaoTao\NhapKetQuaSatHachController;
+use App\Http\Controllers\DaoTao\NhapKetQuaTotNghiepBanCuController;
 use App\Http\Controllers\DaoTao\NhapXmlBienBanTongHopController;
 use App\Http\Controllers\HeThong\NguoiDungController;
 use App\Http\Controllers\HeThong\PhanQuyenController;
@@ -288,6 +289,19 @@ Route::prefix('daotao')->name('daotao.')->group(function () {
         ->name('pdt.cong-cu-nhap.nhap-ket-qua-sat-hach.confirm');
     Route::get('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-sat-hach/huy', [NhapKetQuaSatHachController::class, 'cancel'])
         ->name('pdt.cong-cu-nhap.nhap-ket-qua-sat-hach.cancel');
+
+    Route::get('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-tot-nghiep-vao-phan-mem-cu', [NhapKetQuaTotNghiepBanCuController::class, 'create'])
+        ->name('pdt.cong-cu-nhap.nhap-ket-qua-tot-nghiep-vao-phan-mem-cu');
+    Route::post('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-tot-nghiep-vao-phan-mem-cu', [NhapKetQuaTotNghiepBanCuController::class, 'store'])
+        ->name('pdt.cong-cu-nhap.nhap-ket-qua-tot-nghiep-vao-phan-mem-cu.store');
+    Route::get('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-tot-nghiep-vao-phan-mem-cu/xem-truoc', [NhapKetQuaTotNghiepBanCuController::class, 'preview'])
+        ->name('pdt.cong-cu-nhap.nhap-ket-qua-tot-nghiep-vao-phan-mem-cu.preview');
+    Route::post('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-tot-nghiep-vao-phan-mem-cu/xac-nhan', [NhapKetQuaTotNghiepBanCuController::class, 'confirm'])
+        ->name('pdt.cong-cu-nhap.nhap-ket-qua-tot-nghiep-vao-phan-mem-cu.confirm');
+    Route::post('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-tot-nghiep-vao-phan-mem-cu/luu-thu-mot', [NhapKetQuaTotNghiepBanCuController::class, 'confirmOne'])
+        ->name('pdt.cong-cu-nhap.nhap-ket-qua-tot-nghiep-vao-phan-mem-cu.confirm-one');
+    Route::get('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-tot-nghiep-vao-phan-mem-cu/huy', [NhapKetQuaTotNghiepBanCuController::class, 'cancel'])
+        ->name('pdt.cong-cu-nhap.nhap-ket-qua-tot-nghiep-vao-phan-mem-cu.cancel');
 
     Route::get('/phong-dao-tao/cong-cu-nhap/nhap-xml-bien-ban', [NhapXmlBienBanTongHopController::class, 'create'])
         ->name('pdt.cong-cu-nhap.nhap-xml-bien-ban');

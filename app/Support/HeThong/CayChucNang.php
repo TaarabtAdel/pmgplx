@@ -231,6 +231,7 @@ final class CayChucNang
                             $nhap('nhap-file-in-bang-ten', 'in-bang-ten', 'Nhập file in bảng tên'),
                             $nhap('nhap-ket-qua-dao-tao', 'ket-qua-dao-tao', 'Nhập kết quả đào tạo'),
                             $nhap('nhap-ket-qua-sat-hach', 'ket-qua-sat-hach', 'Nhập kết quả sát hạch'),
+                            $nhap('nhap-ket-qua-tot-nghiep-vao-phan-mem-cu', 'ket-qua-tot-nghiep-ban-cu', 'Nhập kết quả tốt nghiệp vào phần mềm cũ'),
                             $nhap('nhap-xml-bien-ban', 'xml-bien-ban', 'Nhập XML xuất biên bản'),
                         ],
                     ],
