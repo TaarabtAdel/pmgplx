@@ -53,7 +53,8 @@ class NhapKetQuaTotNghiepBanCuController extends Controller
             $parsed = (new KetQuaTotNghiepBanCuExcelParser())->parse($spreadsheet, $file->getClientOriginalName());
             $analysis = (new KetQuaTotNghiepBanCuUpdater())->analyzeRecords(
                 $parsed['records'],
-                $parsed['meta']['ngay_qd'] ?? null
+                $parsed['meta']['ngay_qd'] ?? null,
+                $parsed['meta']['so_qd'] ?? null
             );
 
             $request->session()->put(self::SESSION_KEY, [

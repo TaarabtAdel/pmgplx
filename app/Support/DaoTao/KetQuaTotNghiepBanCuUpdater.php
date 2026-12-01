@@ -7,10 +7,18 @@ use App\Models\PMGPLXOLD\NguoiLXHoSo as NguoiLxHoSoCu;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** Đối chiếu file kèm QĐ hoàn thành → ghi SoCCN / tốt nghiệp lên PMGPLX bản cũ (sqlsrv_old). */
+/**
+ * Đối chiếu file kèm QĐ hoàn thành → ghi tốt nghiệp lên PMGPLX bản cũ (sqlsrv_old).
+ *
+ * PM cũ (UI): Số sổ CNTN / Số QĐ / Số CNTN (2 ô: hạng- + phần số) → DB:
+ * SoSoTN, SoQuyetDinhTN, SoCCN (B.01-1604), SoGiayCNTN (B.01-|1604).
+ */
 final class KetQuaTotNghiepBanCuUpdater
 {
     public const CONNECTION = 'sqlsrv_old';
+
+    /** Số sổ CNTN mặc định khi nhập từ file QĐ. */
+    public const SO_SO_TN_MAC_DINH = '01';
 
     /**
      * @return array{
@@ -27,14 +35,18 @@ final class KetQuaTotNghiepBanCuUpdater
             DatDSPhienExcelParser::releaseSpreadsheet($spreadsheet);
         }
 
-        return $this->analyzeRecords($parsed['records'], $parsed['meta']['ngay_qd'] ?? null);
+        return $this->analyzeRecords(
+            $parsed['records'],
+            $parsed['meta']['ngay_qd'] ?? null,
+            $parsed['meta']['so_qd'] ?? null
+        );
     }
 
     /**
      * @param  list<array<string, mixed>>  $records
      * @return array{rows: list<array<string, mixed>>, meta: array<string, mixed>}
      */
-    public function analyzeRecords(array $records, ?string $ngayQd): array
+    public function analyzeRecords(array $records, ?string $ngayQd, ?string $soQd = null): array
     {
         $this->assertOldDbReady();
 
@@ -48,7 +60,7 @@ final class KetQuaTotNghiepBanCuUpdater
         $unchanged = 0;
 
         foreach ($records as $record) {
-            $row = $this->planRow($record, $index, $ngayQd);
+            $row = $this->planRow($record, $index, $ngayQd, $soQd);
             $rows[] = $row;
 
             match ($row['status']) {
@@ -77,6 +89,8 @@ final class KetQuaTotNghiepBanCuUpdater
                 'will_update' => $willUpdate,
                 'unchanged' => $unchanged,
                 'ngay_qd' => $ngayQd,
+                'so_qd' => $soQd,
+                'so_so_tn' => self::SO_SO_TN_MAC_DINH,
             ],
         ];
     }
@@ -152,8 +166,26 @@ final class KetQuaTotNghiepBanCuUpdater
     }
 
     /**
+     * SoCCN cột G (vd. B.01-1604) → SoGiayCNTN PM cũ 2 ô (B.01- | 1604) lưu `B.01-|1604`.
+     */
+    public static function soGiayCntnFromSoCcn(string $soCcn): string
+    {
+        $soCcn = trim($soCcn);
+        if ($soCcn === '') {
+            return '';
+        }
+        if (str_contains($soCcn, '|')) {
+            return $soCcn;
+        }
+
+        $mapped = preg_replace('/-(\d+)$/u', '-|$1', $soCcn);
+
+        return is_string($mapped) ? $mapped : $soCcn;
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $records
-     * @return array<string, list<array{ma_dk: string, ho_ten: string, ma_khoa_hoc: ?string, ten_khoa: string, so_ccn: string, so_giay_cntn: string, ngay_ra_qdtn: ?string, tt_xu_ly: string, hang_dao_tao: ?string, cccd_norm: string}>>
+     * @return array<string, list<array{ma_dk: string, ho_ten: string, ma_khoa_hoc: ?string, ten_khoa: string, so_ccn: string, so_giay_cntn: string, so_so_tn: string, so_quyet_dinh_tn: string, ngay_ra_qdtn: ?string, tt_xu_ly: string, hang_dao_tao: ?string, cccd_norm: string}>>
      */
     private function buildOldIndex(array $records): array
     {
@@ -183,7 +215,8 @@ final class KetQuaTotNghiepBanCuUpdater
                 })
                 ->get([
                     'n.MaDK', 'n.HoVaTen', 'n.SoCMT',
-                    'h.MaKhoaHoc', 'h.SoCCN', 'h.SoGiayCNTN', 'h.NgayRaQDTN', 'h.TT_XuLy', 'h.HangDaoTao',
+                    'h.MaKhoaHoc', 'h.SoCCN', 'h.SoGiayCNTN', 'h.SoSoTN', 'h.SoQuyetDinhTN',
+                    'h.NgayRaQDTN', 'h.TT_XuLy', 'h.HangDaoTao',
                     'k.TenKH',
                 ]);
 
@@ -204,6 +237,8 @@ final class KetQuaTotNghiepBanCuUpdater
                         'ten_khoa' => mb_strtoupper(trim((string) ($hv->TenKH ?? '')), 'UTF-8'),
                         'so_ccn' => trim((string) ($hv->SoCCN ?? '')),
                         'so_giay_cntn' => trim((string) ($hv->SoGiayCNTN ?? '')),
+                        'so_so_tn' => trim((string) ($hv->SoSoTN ?? '')),
+                        'so_quyet_dinh_tn' => trim((string) ($hv->SoQuyetDinhTN ?? '')),
                         'ngay_ra_qdtn' => $ngay ? (string) \Carbon\Carbon::parse($ngay)->format('Y-m-d') : null,
                         'tt_xu_ly' => trim((string) ($hv->TT_XuLy ?? '')),
                         'hang_dao_tao' => $hv->HangDaoTao !== null ? (string) $hv->HangDaoTao : null,
@@ -221,7 +256,7 @@ final class KetQuaTotNghiepBanCuUpdater
      * @param  array<string, list<array<string, mixed>>>  $index
      * @return array<string, mixed>
      */
-    private function planRow(array $record, array $index, ?string $ngayQd): array
+    private function planRow(array $record, array $index, ?string $ngayQd, ?string $soQd = null): array
     {
         $base = [
             'stt' => $record['stt'] ?? null,
@@ -238,6 +273,8 @@ final class KetQuaTotNghiepBanCuUpdater
             'ten_khoa_cu' => null,
             'so_ccn_hien_tai' => null,
             'so_giay_cntn_hien_tai' => null,
+            'so_so_tn_hien_tai' => null,
+            'so_quyet_dinh_tn_hien_tai' => null,
             'ngay_ra_qdtn_hien_tai' => null,
             'tt_xu_ly_hien_tai' => null,
             'payload' => null,
@@ -258,6 +295,15 @@ final class KetQuaTotNghiepBanCuUpdater
             return array_merge($base, [
                 'status' => 'missing_so_ccn',
                 'ghi_chu' => 'Số GCN PM cũ dài hơn 20 ký tự',
+                'so_ccn_file' => $soCcn,
+            ]);
+        }
+
+        $soGiayCntn = self::soGiayCntnFromSoCcn($soCcn);
+        if (mb_strlen($soGiayCntn) > 20) {
+            return array_merge($base, [
+                'status' => 'missing_so_ccn',
+                'ghi_chu' => 'SoGiayCNTN (tách ô) dài hơn 20 ký tự',
                 'so_ccn_file' => $soCcn,
             ]);
         }
@@ -311,18 +357,31 @@ final class KetQuaTotNghiepBanCuUpdater
         }
 
         $hv = $candidates[0];
+        $soSoTn = self::SO_SO_TN_MAC_DINH;
+        $soQd = $soQd !== null ? trim($soQd) : '';
 
-        // PM cũ nhập số GCN vào 2 ô UI → 2 cột DB riêng; cùng giá trị cột G (vd. C1-1799).
+        // UI PM cũ: SoCCN = cả chuỗi; SoGiayCNTN = «hãng-|phần số»; sổ CNTN mặc định 01; Số QĐ từ A2.
         $payload = [
             'SoCCN' => $soCcn,
-            'SoGiayCNTN' => $soCcn,
+            'SoGiayCNTN' => $soGiayCntn,
+            'SoSoTN' => $soSoTn,
         ];
         $changes = [];
         if ((string) ($hv['so_ccn'] ?? '') !== $soCcn) {
             $changes[] = 'SoCCN: '.((string) ($hv['so_ccn'] ?? '') !== '' ? $hv['so_ccn'] : '∅').' → '.$soCcn;
         }
-        if ((string) ($hv['so_giay_cntn'] ?? '') !== $soCcn) {
-            $changes[] = 'SoGiayCNTN: '.((string) ($hv['so_giay_cntn'] ?? '') !== '' ? $hv['so_giay_cntn'] : '∅').' → '.$soCcn;
+        if ((string) ($hv['so_giay_cntn'] ?? '') !== $soGiayCntn) {
+            $changes[] = 'SoGiayCNTN: '.((string) ($hv['so_giay_cntn'] ?? '') !== '' ? $hv['so_giay_cntn'] : '∅').' → '.$soGiayCntn;
+        }
+        if ((string) ($hv['so_so_tn'] ?? '') !== $soSoTn) {
+            $changes[] = 'SoSoTN: '.((string) ($hv['so_so_tn'] ?? '') !== '' ? $hv['so_so_tn'] : '∅').' → '.$soSoTn;
+        }
+
+        if ($soQd !== '') {
+            $payload['SoQuyetDinhTN'] = $soQd;
+            if ((string) ($hv['so_quyet_dinh_tn'] ?? '') !== $soQd) {
+                $changes[] = 'SoQuyetDinhTN: '.((string) ($hv['so_quyet_dinh_tn'] ?? '') !== '' ? $hv['so_quyet_dinh_tn'] : '∅').' → '.$soQd;
+            }
         }
 
         if ($ngayQd !== null && $ngayQd !== '' && ($hv['ngay_ra_qdtn'] ?? null) !== $ngayQd) {
@@ -346,6 +405,8 @@ final class KetQuaTotNghiepBanCuUpdater
             'ten_khoa_cu' => $hv['ten_khoa'],
             'so_ccn_hien_tai' => $hv['so_ccn'],
             'so_giay_cntn_hien_tai' => $hv['so_giay_cntn'],
+            'so_so_tn_hien_tai' => $hv['so_so_tn'],
+            'so_quyet_dinh_tn_hien_tai' => $hv['so_quyet_dinh_tn'],
             'ngay_ra_qdtn_hien_tai' => $hv['ngay_ra_qdtn'],
             'tt_xu_ly_hien_tai' => $hv['tt_xu_ly'],
             'payload' => $willApply ? $payload : null,
@@ -383,7 +444,7 @@ final class KetQuaTotNghiepBanCuUpdater
         if (! Schema::connection(self::CONNECTION)->hasTable('NguoiLX_HoSo')) {
             throw new \RuntimeException('Không kết nối được bảng NguoiLX_HoSo trên PM bản cũ.');
         }
-        foreach (['SoCCN', 'SoGiayCNTN', 'NgayRaQDTN', 'TT_XuLy'] as $col) {
+        foreach (['SoCCN', 'SoGiayCNTN', 'SoSoTN', 'SoQuyetDinhTN', 'NgayRaQDTN', 'TT_XuLy'] as $col) {
             if (! Schema::connection(self::CONNECTION)->hasColumn('NguoiLX_HoSo', $col)) {
                 throw new \RuntimeException('PM bản cũ thiếu cột '.$col.'.');
             }

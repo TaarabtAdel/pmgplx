@@ -55,6 +55,7 @@ final class KetQuaTotNghiepBanCuExcelParser
                 'header_row' => $context['header_row'],
                 'data_start_row' => $context['data_start_row'],
                 'ngay_qd' => $context['ngay_qd'],
+                'so_qd' => $context['so_qd'],
                 'tieu_de' => $context['tieu_de'],
                 'dong_qd' => $context['dong_qd'],
             ],
@@ -75,7 +76,7 @@ final class KetQuaTotNghiepBanCuExcelParser
     }
 
     /**
-     * @return array{header_row: int, data_start_row: int, ngay_qd: ?string, tieu_de: string, dong_qd: string}
+     * @return array{header_row: int, data_start_row: int, ngay_qd: ?string, so_qd: ?string, tieu_de: string, dong_qd: string}
      */
     private function resolveSheetContext(Worksheet $worksheet): array
     {
@@ -103,13 +104,14 @@ final class KetQuaTotNghiepBanCuExcelParser
             'header_row' => $headerRow,
             'data_start_row' => $headerRow + 1,
             'ngay_qd' => self::parseNgayQd($dongQd),
+            'so_qd' => self::parseSoQd($dongQd),
             'tieu_de' => $tieuDe,
             'dong_qd' => $dongQd,
         ];
     }
 
     /**
-     * @param  array{header_row: int, data_start_row: int, ngay_qd: ?string, tieu_de: string, dong_qd: string}  $context
+     * @param  array{header_row: int, data_start_row: int, ngay_qd: ?string, so_qd: ?string, tieu_de: string, dong_qd: string}  $context
      * @return list<array<string, mixed>>
      */
     private function readRecords(Worksheet $worksheet, array $context): array
@@ -164,6 +166,18 @@ final class KetQuaTotNghiepBanCuExcelParser
     {
         if (preg_match('/ngày\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/ui', $dongQd, $m)) {
             return sprintf('%04d-%02d-%02d', (int) $m[3], (int) $m[2], (int) $m[1]);
+        }
+
+        return null;
+    }
+
+    /** Ví dụ: «Quyết định số: 884/QĐ-TTML ngày …» → 884/QĐ-TTML */
+    public static function parseSoQd(string $dongQd): ?string
+    {
+        if (preg_match('/quyết\s*định\s*số\s*:\s*([^\s,;]+)/ui', $dongQd, $m)) {
+            $so = trim($m[1]);
+
+            return $so !== '' ? $so : null;
         }
 
         return null;

@@ -19,7 +19,8 @@
                 Hệ thống xem trước toàn bộ dòng, đối chiếu <strong>Số CCCD</strong> (cột E) với học viên trên
                 <strong>PMGPLX bản cũ</strong>, rồi ghi:
                 <ul class="mb-0 mt-2 small">
-                    <li><code>SoCCN</code> + <code>SoGiayCNTN</code> ← cùng cột G (vd. <code>C1-1799</code>) — PM cũ 2 ô nhập, DB 2 cột riêng</li>
+                    <li><code>SoCCN</code> ← cột G (vd. <code>B.01-1604</code>); <code>SoGiayCNTN</code> ← tách 2 ô PM cũ (<code>B.01-|1604</code>)</li>
+                    <li><code>SoSoTN</code> = <code>01</code> (số sổ CNTN mặc định) · <code>SoQuyetDinhTN</code> ← số QĐ dòng A2 (vd. <code>884/QĐ-TTML</code>)</li>
                     <li><code>NgayRaQDTN</code> ← ngày trên dòng kèm QĐ · <code>TT_XuLy</code> = <code>09</code> (đạt tốt nghiệp)</li>
                     <li>Cột F «Số GCN HT» chỉ xem trước, <strong>không ghi</strong> vào PM cũ</li>
                 </ul>

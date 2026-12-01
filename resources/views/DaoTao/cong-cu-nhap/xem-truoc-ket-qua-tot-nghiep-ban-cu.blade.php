@@ -28,7 +28,9 @@
                 <div class="small text-muted">{{ $meta['tieu_de'] }}</div>
             @endif
             <div>
-                <strong>Ngày QĐ:</strong> {{ ! empty($meta['ngay_qd']) ? \Carbon\Carbon::parse($meta['ngay_qd'])->format('d/m/Y') : '—' }}
+                <strong>Số QĐ:</strong> {{ ! empty($meta['so_qd']) ? $meta['so_qd'] : '—' }}
+                · <strong>Số sổ CNTN:</strong> {{ $meta['so_so_tn'] ?? \App\Support\DaoTao\KetQuaTotNghiepBanCuUpdater::SO_SO_TN_MAC_DINH }}
+                · <strong>Ngày QĐ:</strong> {{ ! empty($meta['ngay_qd']) ? \Carbon\Carbon::parse($meta['ngay_qd'])->format('d/m/Y') : '—' }}
                 · <strong>Dòng file:</strong> {{ number_format((int) ($meta['record_count'] ?? count($rows))) }}
                 · <strong>Khớp PM cũ:</strong> {{ number_format((int) ($meta['matched'] ?? 0)) }}
                 · <strong>Không tìm thấy:</strong> {{ number_format((int) ($meta['not_found'] ?? 0)) }}
@@ -101,6 +103,8 @@
                                 <td class="small">
                                     <div>SoCCN: <code>{{ $row['so_ccn_hien_tai'] !== null && $row['so_ccn_hien_tai'] !== '' ? $row['so_ccn_hien_tai'] : '—' }}</code></div>
                                     <div>SoGiay: <code>{{ $row['so_giay_cntn_hien_tai'] !== null && $row['so_giay_cntn_hien_tai'] !== '' ? $row['so_giay_cntn_hien_tai'] : '—' }}</code></div>
+                                    <div>Sổ/QĐ: <code>{{ ($row['so_so_tn_hien_tai'] ?? '') !== '' ? $row['so_so_tn_hien_tai'] : '—' }}</code>
+                                        / <code>{{ ($row['so_quyet_dinh_tn_hien_tai'] ?? '') !== '' ? $row['so_quyet_dinh_tn_hien_tai'] : '—' }}</code></div>
                                 </td>
                                 <td class="small">
                                     @forelse ($row['changes'] ?? [] as $chg)
