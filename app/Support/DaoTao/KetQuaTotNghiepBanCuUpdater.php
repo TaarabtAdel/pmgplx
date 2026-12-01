@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * PM cũ (UI): Số sổ CNTN / Số QĐ / Số CNTN (2 ô: hạng- + phần số) → DB:
  * SoSoTN, SoQuyetDinhTN, SoCCN (B.01-1604), SoGiayCNTN (B.01-|1604).
+ * Ngày QĐ (A2) → NgayVaoSoTN + NgayRaQDTN + NgayInGiayTN (3 ô ngày trên form).
  */
 final class KetQuaTotNghiepBanCuUpdater
 {
@@ -216,7 +217,7 @@ final class KetQuaTotNghiepBanCuUpdater
                 ->get([
                     'n.MaDK', 'n.HoVaTen', 'n.SoCMT',
                     'h.MaKhoaHoc', 'h.SoCCN', 'h.SoGiayCNTN', 'h.SoSoTN', 'h.SoQuyetDinhTN',
-                    'h.NgayRaQDTN', 'h.TT_XuLy', 'h.HangDaoTao',
+                    'h.NgayVaoSoTN', 'h.NgayRaQDTN', 'h.NgayInGiayTN', 'h.TT_XuLy', 'h.HangDaoTao',
                     'k.TenKH',
                 ]);
 
@@ -229,7 +230,9 @@ final class KetQuaTotNghiepBanCuUpdater
                     if (! KetQuaSatHachExcelParser::cccdMatches($fileCccd, $cccdNorm)) {
                         continue;
                     }
-                    $ngay = $hv->NgayRaQDTN ?? null;
+                    $fmtNgay = static function (mixed $v): ?string {
+                        return $v ? (string) \Carbon\Carbon::parse($v)->format('Y-m-d') : null;
+                    };
                     $index[$fileCccd][] = [
                         'ma_dk' => (string) $hv->MaDK,
                         'ho_ten' => mb_strtoupper(trim((string) ($hv->HoVaTen ?? '')), 'UTF-8'),
@@ -239,7 +242,9 @@ final class KetQuaTotNghiepBanCuUpdater
                         'so_giay_cntn' => trim((string) ($hv->SoGiayCNTN ?? '')),
                         'so_so_tn' => trim((string) ($hv->SoSoTN ?? '')),
                         'so_quyet_dinh_tn' => trim((string) ($hv->SoQuyetDinhTN ?? '')),
-                        'ngay_ra_qdtn' => $ngay ? (string) \Carbon\Carbon::parse($ngay)->format('Y-m-d') : null,
+                        'ngay_vao_so_tn' => $fmtNgay($hv->NgayVaoSoTN ?? null),
+                        'ngay_ra_qdtn' => $fmtNgay($hv->NgayRaQDTN ?? null),
+                        'ngay_in_giay_tn' => $fmtNgay($hv->NgayInGiayTN ?? null),
                         'tt_xu_ly' => trim((string) ($hv->TT_XuLy ?? '')),
                         'hang_dao_tao' => $hv->HangDaoTao !== null ? (string) $hv->HangDaoTao : null,
                         'cccd_norm' => $cccdNorm,
@@ -275,7 +280,9 @@ final class KetQuaTotNghiepBanCuUpdater
             'so_giay_cntn_hien_tai' => null,
             'so_so_tn_hien_tai' => null,
             'so_quyet_dinh_tn_hien_tai' => null,
+            'ngay_vao_so_tn_hien_tai' => null,
             'ngay_ra_qdtn_hien_tai' => null,
+            'ngay_in_giay_tn_hien_tai' => null,
             'tt_xu_ly_hien_tai' => null,
             'payload' => null,
             'changes' => [],
@@ -384,9 +391,18 @@ final class KetQuaTotNghiepBanCuUpdater
             }
         }
 
-        if ($ngayQd !== null && $ngayQd !== '' && ($hv['ngay_ra_qdtn'] ?? null) !== $ngayQd) {
-            $payload['NgayRaQDTN'] = $ngayQd;
-            $changes[] = 'NgayRaQDTN: '.(($hv['ngay_ra_qdtn'] ?? null) ?: '∅').' → '.$ngayQd;
+        // 3 ô ngày form PM cũ ← cùng ngày QĐ trên A2.
+        if ($ngayQd !== null && $ngayQd !== '') {
+            foreach ([
+                'NgayVaoSoTN' => 'ngay_vao_so_tn',
+                'NgayRaQDTN' => 'ngay_ra_qdtn',
+                'NgayInGiayTN' => 'ngay_in_giay_tn',
+            ] as $col => $key) {
+                $payload[$col] = $ngayQd;
+                if (($hv[$key] ?? null) !== $ngayQd) {
+                    $changes[] = $col.': '.(($hv[$key] ?? null) ?: '∅').' → '.$ngayQd;
+                }
+            }
         }
 
         $ttDat = KetQuaDaoTaoUpdater::TT_XULY_DAT_TOT_NGHIEP;
@@ -407,7 +423,9 @@ final class KetQuaTotNghiepBanCuUpdater
             'so_giay_cntn_hien_tai' => $hv['so_giay_cntn'],
             'so_so_tn_hien_tai' => $hv['so_so_tn'],
             'so_quyet_dinh_tn_hien_tai' => $hv['so_quyet_dinh_tn'],
+            'ngay_vao_so_tn_hien_tai' => $hv['ngay_vao_so_tn'],
             'ngay_ra_qdtn_hien_tai' => $hv['ngay_ra_qdtn'],
+            'ngay_in_giay_tn_hien_tai' => $hv['ngay_in_giay_tn'],
             'tt_xu_ly_hien_tai' => $hv['tt_xu_ly'],
             'payload' => $willApply ? $payload : null,
             'changes' => $changes,
@@ -444,7 +462,7 @@ final class KetQuaTotNghiepBanCuUpdater
         if (! Schema::connection(self::CONNECTION)->hasTable('NguoiLX_HoSo')) {
             throw new \RuntimeException('Không kết nối được bảng NguoiLX_HoSo trên PM bản cũ.');
         }
-        foreach (['SoCCN', 'SoGiayCNTN', 'SoSoTN', 'SoQuyetDinhTN', 'NgayRaQDTN', 'TT_XuLy'] as $col) {
+        foreach (['SoCCN', 'SoGiayCNTN', 'SoSoTN', 'SoQuyetDinhTN', 'NgayVaoSoTN', 'NgayRaQDTN', 'NgayInGiayTN', 'TT_XuLy'] as $col) {
             if (! Schema::connection(self::CONNECTION)->hasColumn('NguoiLX_HoSo', $col)) {
                 throw new \RuntimeException('PM bản cũ thiếu cột '.$col.'.');
             }

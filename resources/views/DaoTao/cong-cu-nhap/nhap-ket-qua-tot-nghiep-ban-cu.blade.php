@@ -21,7 +21,8 @@
                 <ul class="mb-0 mt-2 small">
                     <li><code>SoCCN</code> ← cột G (vd. <code>B.01-1604</code>); <code>SoGiayCNTN</code> ← tách 2 ô PM cũ (<code>B.01-|1604</code>)</li>
                     <li><code>SoSoTN</code> = <code>01</code> (số sổ CNTN mặc định) · <code>SoQuyetDinhTN</code> ← số QĐ dòng A2 (vd. <code>884/QĐ-TTML</code>)</li>
-                    <li><code>NgayRaQDTN</code> ← ngày trên dòng kèm QĐ · <code>TT_XuLy</code> = <code>09</code> (đạt tốt nghiệp)</li>
+                    <li><code>NgayVaoSoTN</code> + <code>NgayRaQDTN</code> + <code>NgayInGiayTN</code> ← cùng ngày trên dòng kèm QĐ (vd. 22/11/2026)</li>
+                    <li><code>TT_XuLy</code> = <code>09</code> (đạt tốt nghiệp)</li>
                     <li>Cột F «Số GCN HT» chỉ xem trước, <strong>không ghi</strong> vào PM cũ</li>
                 </ul>
             </div>
