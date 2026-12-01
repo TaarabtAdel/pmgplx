@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\PMGPLX;
 
 use App\Http\Controllers\Controller;
-use App\Models\PMGPLX\GiaoVien;
 use App\Models\PMGPLX\KhoaHoc;
 use App\Models\PMGPLX\KhoaHocGiaoVien;
 use App\Models\PMGPLX\KhoaHocXeTap;
 use App\Models\PMGPLX\XeTap;
+use App\Support\PMGPLX\GiaoVienXeGan;
 use App\Support\PMGPLX\LichCalendar;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -48,8 +48,7 @@ class TaoLichTapHangLoatController extends Controller
         if ($maKH) {
             $giaoViens = KhoaHocGiaoVien::query()
                 ->from('KhoaHoc_GiaoVien as kg')
-                ->leftJoin('GiaoVien as g', 'g.MaGV', '=', 'kg.MaGV')
-                ->select('kg.MaGV', 'kg.TenGV', 'g.GhiChu as BienSoXe')
+                ->select('kg.MaGV', 'kg.TenGV')
                 ->where('kg.MaKH', $maKH)
                 ->where('kg.TrangThai', 1)
                 ->distinct()
@@ -57,6 +56,13 @@ class TaoLichTapHangLoatController extends Controller
                 ->get()
                 ->unique('MaGV')
                 ->values();
+
+            $xeByGv = GiaoVienXeGan::mapTheoMaGv($giaoViens->pluck('MaGV')->all());
+            $giaoViens = $giaoViens->map(function ($row) use ($xeByGv) {
+                $row->BienSoXe = $xeByGv[(string) $row->MaGV] ?? '';
+
+                return $row;
+            });
         }
 
         $selectedGiaoViens = old('ma_gv', []);
@@ -120,10 +126,7 @@ class TaoLichTapHangLoatController extends Controller
             return back()->withInput()->with('error', 'Có giáo viên không thuộc khóa học đã chọn.');
         }
 
-        $xeByGv = GiaoVien::query()
-            ->whereIn('MaGV', $maGVs)
-            ->get(['MaGV', 'GhiChu'])
-            ->mapWithKeys(fn ($gv) => [$gv->MaGV => trim((string) ($gv->GhiChu ?? ''))]);
+        $xeByGv = collect(GiaoVienXeGan::mapTheoMaGv($maGVs));
 
         $gioBD = substr($validated['gio_bd'], 0, 5);
         $gioKT = substr($validated['gio_kt'], 0, 5);

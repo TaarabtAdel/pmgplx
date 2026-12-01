@@ -44,7 +44,8 @@ final class GiayXacNhanHoanThanhDocx
 
         return match ($h) {
             'B.01' => 'B (Học chuyển số tự động)',
-            'B' => 'B (Số sàn)',
+            'B' => 'B (Học chuyển số cơ khí)',
+            'C1' => 'C1',
             default => $h !== '' ? $h : '—',
         };
     }

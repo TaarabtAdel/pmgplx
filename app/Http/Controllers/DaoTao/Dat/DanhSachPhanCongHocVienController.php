@@ -13,6 +13,7 @@ use App\Support\DaoTao\DatPhanCongHocVienBoLoc;
 use App\Support\DaoTao\DatPhanCongHocVienSaver;
 use App\Support\DaoTao\DatPhanCongTheoKhoaPresenter;
 use App\Support\DaoTao\DatPhanCongXeThaySaver;
+use App\Support\PMGPLX\GiaoVienXeGan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -44,12 +45,9 @@ class DanhSachPhanCongHocVienController extends Controller
             ->where('TrangThai', 1)
             ->orderBy('TenGV')
             ->orderBy('MaGV')
-            ->get(['MaGV', 'HoTenDem', 'TenGV', 'GhiChu']);
+            ->get(['MaGV', 'HoTenDem', 'TenGV']);
 
-        $gvBienSoByMa = [];
-        foreach ($giaoViens as $gv) {
-            $gvBienSoByMa[(string) $gv->MaGV] = trim((string) ($gv->GhiChu ?? ''));
-        }
+        $gvBienSoByMa = GiaoVienXeGan::mapTheoMaGv($giaoViens->pluck('MaGV')->all());
 
         $xeTaps = XeTap::query()->orderBy('BienSoXe')->pluck('BienSoXe');
 

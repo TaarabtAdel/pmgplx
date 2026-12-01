@@ -153,7 +153,9 @@
                     </thead>
                     <tbody>
                         @forelse ($items as $index => $row)
-                            @php $bienSo = trim((string) ($row->GhiChu ?? '')); @endphp
+                            @php
+                                $bienSo = trim((string) ($row->xes->sortByDesc(fn ($x) => (int) $x->IsMacDinh)->first()?->BienSoXe ?? ''));
+                            @endphp
                             <tr>
                                 <td>{{ $items->firstItem() + $index }}</td>
                                 <td>

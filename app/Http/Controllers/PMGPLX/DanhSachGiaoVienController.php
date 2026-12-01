@@ -4,8 +4,10 @@ namespace App\Http\Controllers\PMGPLX;
 
 use App\Http\Controllers\Controller;
 use App\Models\PMGPLX\GiaoVien;
+use App\Models\PMGPLX\GiaoVienXe;
 use App\Models\PMGPLX\XeTap;
 use App\Support\PMGPLX\DanhMucBangExcelExporter;
+use App\Support\PMGPLX\GiaoVienXeGan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -21,7 +23,7 @@ class DanhSachGiaoVienController extends Controller
             $perPage = 20;
         }
 
-        $query = GiaoVien::query();
+        $query = GiaoVien::query()->with(['xes' => fn ($q) => $q->orderByDesc('IsMacDinh')->orderBy('BienSoXe')]);
 
         if ($keyword = trim((string) $request->input('tu_khoa'))) {
             $query->timTheoTuKhoa($keyword);
@@ -36,7 +38,10 @@ class DanhSachGiaoVienController extends Controller
         }
 
         if ($bienSo = trim((string) $request->input('bien_so_xe'))) {
-            $query->where('GhiChu', $bienSo);
+            $query->whereIn(
+                'MaGV',
+                GiaoVienXe::query()->where('BienSoXe', $bienSo)->select('MaGV')
+            );
         }
 
         $items = $query
@@ -85,23 +90,14 @@ class DanhSachGiaoVienController extends Controller
             'ma_gv.required' => 'Thiếu mã giáo viên.',
         ]);
 
-        $gv = GiaoVien::query()->where('MaGV', $validated['ma_gv'])->first();
-        if (! $gv) {
-            return back()->with('error', 'Không tìm thấy giáo viên.');
+        try {
+            $bienSo = trim((string) ($validated['bien_so_xe'] ?? ''));
+            GiaoVienXeGan::gan($validated['ma_gv'], $bienSo !== '' ? $bienSo : null);
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
         $bienSo = trim((string) ($validated['bien_so_xe'] ?? ''));
-        if ($bienSo !== '' && ! XeTap::query()->where('BienSoXe', $bienSo)->exists()) {
-            return back()->with('error', 'Biển số xe không hợp lệ.');
-        }
-
-        GiaoVien::query()
-            ->where('MaGV', $validated['ma_gv'])
-            ->update([
-                'GhiChu' => $bienSo !== '' ? $bienSo : null,
-                'NgaySua' => now(),
-            ]);
-
         $msg = $bienSo === ''
             ? "Đã bỏ gắn xe cho giáo viên {$validated['ma_gv']}."
             : "Đã gắn xe {$bienSo} cho giáo viên {$validated['ma_gv']}.";

@@ -9,6 +9,7 @@ use App\Models\QldtOto\LichDuKienThucHanhCapGv;
 use App\Models\QldtOto\LichDuKienThucHanhNgayNghi;
 use App\Models\PMGPLX\GiaoVien;
 use App\Models\PMGPLX\XeTap;
+use App\Support\PMGPLX\GiaoVienXeGan;
 use App\Support\QldtOto\LichDuKienThucHanhBangLich;
 use App\Support\QldtOto\LichDuKienThucHanhPmgplxExcelExporter;
 use App\Support\QldtOto\SinhLichDuKienThucHanh;
@@ -313,17 +314,21 @@ class ThucHanhController extends Controller
     {
         $hopLe = array_flip($bienSoHopLe);
 
-        return GiaoVien::query()
+        $gvs = GiaoVien::query()
             ->where(fn ($q) => $q->where('TrangThai', 1)->orWhereIn('MaGV', $dangChon ?: ['']))
             ->orderBy('TenGV')
             ->orderBy('HoTenDem')
-            ->get(['MaGV', 'HoTenDem', 'TenGV', 'GhiChu', 'TrangThai'])
-            ->map(function (GiaoVien $g) use ($hopLe): array {
-                $xe = trim((string) $g->GhiChu);
+            ->get(['MaGV', 'HoTenDem', 'TenGV', 'TrangThai']);
+        $xeByGv = GiaoVienXeGan::mapTheoMaGv($gvs->pluck('MaGV')->all());
+
+        return $gvs
+            ->map(function (GiaoVien $g) use ($hopLe, $xeByGv): array {
+                $ma = trim((string) $g->MaGV);
+                $xe = $xeByGv[$ma] ?? '';
 
                 return [
-                    'ma' => trim((string) $g->MaGV),
-                    'nhan' => $g->HoTen.' ('.trim((string) $g->MaGV).')'.($g->TrangThai ? '' : ' — ngừng'),
+                    'ma' => $ma,
+                    'nhan' => $g->HoTen.' ('.$ma.')'.($g->TrangThai ? '' : ' — ngừng'),
                     'xe' => isset($hopLe[$xe]) ? $xe : '',
                 ];
             })

@@ -4,6 +4,8 @@ namespace App\Models\PMGPLX;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class GiaoVien extends Model
 {
@@ -27,6 +29,20 @@ class GiaoVien extends Model
     public function getHoTenAttribute(): string
     {
         return trim(($this->HoTenDem ?? '').' '.($this->TenGV ?? ''));
+    }
+
+    /** @return HasMany<GiaoVienXe, $this> */
+    public function xes(): HasMany
+    {
+        return $this->hasMany(GiaoVienXe::class, 'MaGV', 'MaGV');
+    }
+
+    /** @return HasOne<GiaoVienXe, $this> */
+    public function xeMacDinh(): HasOne
+    {
+        return $this->hasOne(GiaoVienXe::class, 'MaGV', 'MaGV')
+            ->where('IsMacDinh', true)
+            ->orderBy('BienSoXe');
     }
 
     /**

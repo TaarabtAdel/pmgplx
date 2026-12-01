@@ -6,6 +6,7 @@ use App\Models\DaoTao\KhoaDaoTao;
 use App\Models\PMGPLX\GiaoVien;
 use App\Models\PMGPLX\KhoaHoc;
 use App\Models\PMGPLX\XeTap;
+use App\Support\PMGPLX\GiaoVienXeGan;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -19,19 +20,23 @@ class PhanCongGvXeTapLaiFormSupport
     /** @return Collection<int, array{ma: string, ho_ten: string, ghi_chu: string, label: string}> */
     public static function giaoVienSelectOptions(): Collection
     {
-        return GiaoVien::query()
+        $gvs = GiaoVien::query()
             ->where('TrangThai', 1)
             ->orderBy('TenGV')
             ->orderBy('MaGV')
-            ->get(['MaGV', 'HoTenDem', 'TenGV', 'GhiChu'])
-            ->map(function (GiaoVien $gv): array {
+            ->get(['MaGV', 'HoTenDem', 'TenGV']);
+        $xeByGv = GiaoVienXeGan::mapTheoMaGv($gvs->pluck('MaGV')->all());
+
+        return $gvs
+            ->map(function (GiaoVien $gv) use ($xeByGv): array {
                 $hoTen = trim(($gv->HoTenDem ?? '').' '.($gv->TenGV ?? ''));
-                $ghiChu = trim((string) ($gv->GhiChu ?? ''));
+                $ma = (string) $gv->MaGV;
 
                 return [
-                    'ma' => (string) $gv->MaGV,
+                    'ma' => $ma,
                     'ho_ten' => $hoTen,
-                    'ghi_chu' => $ghiChu,
+                    // Giữ key ghi_chu cho data-ghi-chu trên form (thực tế = biển số từ GiaoVien_Xe).
+                    'ghi_chu' => $xeByGv[$ma] ?? '',
                     'label' => $hoTen.' ('.$gv->MaGV.')',
                 ];
             })
@@ -58,7 +63,7 @@ class PhanCongGvXeTapLaiFormSupport
             ->values();
     }
 
-    /** Khớp biển số (Ghi chú GV) với danh mục XeTap. */
+    /** Khớp biển số với danh mục XeTap. */
     public static function bienSoTuDanhMucXe(?string $raw): string
     {
         $raw = trim((string) $raw);
@@ -87,13 +92,22 @@ class PhanCongGvXeTapLaiFormSupport
     }
 
     /**
-     * Gắn họ tên từ mã GV; «Xe tự động» → biển số từ GhiChu (cột xe trên danh mục GV).
+     * Gắn họ tên từ mã GV; «Xe tự động» → biển số từ GiaoVien_Xe.
      *
      * @param  array<int, array<string, mixed>>  $rowsInput
      * @return array<int, array<string, mixed>>
      */
     public static function resolveGiaoVienRows(array $rowsInput): array
     {
+        $maCanXe = [];
+        foreach ($rowsInput as $row) {
+            $maGv = trim((string) ($row['ma_gv'] ?? ''));
+            if ($maGv !== '' && trim((string) ($row['noi_dung'] ?? '')) === self::NOI_DUNG_XE_TU_DONG) {
+                $maCanXe[] = $maGv;
+            }
+        }
+        $xeByGv = GiaoVienXeGan::mapTheoMaGv($maCanXe);
+
         foreach ($rowsInput as &$row) {
             $maGv = trim((string) ($row['ma_gv'] ?? ''));
             if ($maGv !== '') {
@@ -101,7 +115,7 @@ class PhanCongGvXeTapLaiFormSupport
                 if ($gv instanceof GiaoVien) {
                     $row['ho_ten'] = trim(($gv->HoTenDem ?? '').' '.($gv->TenGV ?? ''));
                     if (trim((string) ($row['noi_dung'] ?? '')) === self::NOI_DUNG_XE_TU_DONG) {
-                        $row['bien_so'] = self::bienSoTuDanhMucXe((string) ($gv->GhiChu ?? ''));
+                        $row['bien_so'] = self::bienSoTuDanhMucXe($xeByGv[$maGv] ?? '');
                     }
                 }
             }
