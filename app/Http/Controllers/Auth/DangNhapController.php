@@ -27,7 +27,7 @@ class DangNhapController extends Controller
             'so_dien_thoai' => ['required', 'string', 'max:20'],
             'mat_khau' => ['required', 'string', 'max:100'],
         ], [
-            'so_dien_thoai.required' => 'Nhập số điện thoại.',
+            'so_dien_thoai.required' => 'Nhập tên đăng nhập.',
             'mat_khau.required' => 'Nhập mật khẩu.',
         ]);
 
@@ -38,7 +38,7 @@ class DangNhapController extends Controller
 
         if (! $ok) {
             throw ValidationException::withMessages([
-                'so_dien_thoai' => 'Số điện thoại hoặc mật khẩu không đúng.',
+                'so_dien_thoai' => 'Tên đăng nhập hoặc mật khẩu không đúng.',
             ]);
         }
 

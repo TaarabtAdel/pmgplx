@@ -17,23 +17,50 @@
 
             <form method="POST" action="{{ route('tuyensinh.cshv.tong-hop.xuat') }}">
                 @csrf
-                <div class="form-group">
-                    <label class="d-block mb-2">Khóa</label>
-                    <div class="border rounded p-2 bg-light" style="max-height: 16rem; overflow: auto;">
-                        <button type="button" class="btn btn-link btn-sm p-0 mb-2" id="cshv-khoa-all">Chọn tất cả</button>
-                        <button type="button" class="btn btn-link btn-sm p-0 mb-2 ml-2" id="cshv-khoa-none">Bỏ chọn</button>
-                        @foreach ($khoaOptions as $k)
-                            <label class="d-block mb-1">
-                                <input type="checkbox" name="khoas[]" value="{{ $k }}" class="cshv-khoa-chk">
-                                {{ $k }}
-                            </label>
-                        @endforeach
-                        @if ($khoaOptions->isEmpty())
-                            <span class="text-muted small">Chưa có khóa trong dữ liệu.</span>
-                        @endif
-                    </div>
+                <div class="mb-2">
+                    <button type="button" class="btn btn-link btn-sm p-0" id="cshv-khoa-all">Chọn tất cả</button>
+                    <button type="button" class="btn btn-link btn-sm p-0 ml-2" id="cshv-khoa-none">Bỏ chọn</button>
                 </div>
-                <button type="submit" class="btn btn-navy btn-sm" @disabled($khoaOptions->isEmpty())>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width:2.5rem" class="text-center">
+                                    <span class="sr-only">Chọn</span>
+                                </th>
+                                <th>Tên khoá</th>
+                                <th class="text-center" style="width:8rem">Số học viên</th>
+                                <th>Nhân viên phụ trách</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($bangKhoa as $row)
+                                <tr>
+                                    <td class="text-center align-middle">
+                                        <input type="checkbox"
+                                               name="khoas[]"
+                                               value="{{ $row['khoa'] }}"
+                                               class="cshv-khoa-chk">
+                                    </td>
+                                    <td class="align-middle"><strong>{{ $row['khoa'] }}</strong></td>
+                                    <td class="text-center align-middle">{{ number_format($row['so_hv']) }}</td>
+                                    <td class="align-middle">
+                                        @if (($row['nhan_vien'] ?? []) !== [])
+                                            {{ implode(', ', $row['nhan_vien']) }}
+                                        @else
+                                            <span class="text-muted">—</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="text-muted text-center py-4">Chưa có khóa trong dữ liệu.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <button type="submit" class="btn btn-navy btn-sm" @disabled($bangKhoa === [])>
                     Xuất Excel tổng hợp
                 </button>
             </form>

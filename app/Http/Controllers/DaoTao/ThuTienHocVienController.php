@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ThuTienHocVienController extends Controller
 {
-    private const SO_DONG_TRANG = [20, 50, 100, 200];
+    private const SO_DONG_TRANG = [20, 50, 100, 200, 300, 400, 500];
 
     public const TAB_DANG_XU_LY = 'dang_xu_ly';
 
@@ -88,8 +88,8 @@ class ThuTienHocVienController extends Controller
         self::dongBoTotNghiepTuKetLuan($rows, $hocVienExport);
 
         $moTa = [];
-        if ($filters['ma_kh'] !== '') {
-            $moTa[] = 'Khoá '.$filters['ma_kh'];
+        if ($filters['ma_khs'] !== []) {
+            $moTa[] = 'Khoá '.implode(', ', $filters['ma_khs']);
         }
         if ($filters['tu_khoa'] !== '') {
             $moTa[] = 'Từ khoá "'.$filters['tu_khoa'].'"';
@@ -106,27 +106,44 @@ class ThuTienHocVienController extends Controller
             $moTa[] = 'Cần thu tiền: '.ThuTienHocVien::NHAN_MON[$filters['can_thu']];
         }
 
-        $tenFile = 'thu-tien-hoc-vien'
-            .($filters['ma_kh'] !== '' ? '-'.(preg_replace('/[^A-Za-z0-9_-]+/', '-', $filters['ma_kh']) ?: 'khoa') : '')
-            .'-'.now()->format('Ymd-His').'.xlsx';
+        $suffixKhoa = '';
+        if (count($filters['ma_khs']) === 1) {
+            $suffixKhoa = '-'.(preg_replace('/[^A-Za-z0-9_-]+/', '-', $filters['ma_khs'][0]) ?: 'khoa');
+        } elseif (count($filters['ma_khs']) > 1) {
+            $suffixKhoa = '-'.count($filters['ma_khs']).'khoa';
+        }
+        $tenFile = 'thu-tien-hoc-vien'.$suffixKhoa.'-'.now()->format('Ymd-His').'.xlsx';
 
         return ThuTienHocVienExcelExporter::download($rows, $hocVienExport, $moTa, $tenFile);
     }
 
-    /** @return array{tab: string, tu_khoa: string, ma_kh: string, tot_nghiep: string, thu_tien: string, can_thu: string, per_page: int} */
+    /**
+     * @return array{tab: string, tu_khoa: string, ma_khs: list<string>, tot_nghiep: string, thu_tien: string, can_thu: string, per_page: int}
+     */
     private static function boLoc(Request $request): array
     {
-        $perPage = (int) $request->input('per_page', 50);
+        $perPage = (int) $request->input('per_page', 100);
         $tab = (string) $request->input('tab', self::TAB_DANG_XU_LY);
+        $rawKh = $request->input('ma_kh', []);
+        if (is_string($rawKh)) {
+            $rawKh = $rawKh !== '' ? [$rawKh] : [];
+        }
+        if (! is_array($rawKh)) {
+            $rawKh = [];
+        }
+        $maKhs = array_values(array_unique(array_filter(
+            array_map(static fn ($v) => trim((string) $v), $rawKh),
+            static fn (string $v): bool => $v !== ''
+        )));
 
         return [
             'tab' => $tab === self::TAB_DA_XU_LY ? self::TAB_DA_XU_LY : self::TAB_DANG_XU_LY,
             'tu_khoa' => trim((string) $request->input('tu_khoa', '')),
-            'ma_kh' => trim((string) $request->input('ma_kh', '')),
+            'ma_khs' => $maKhs,
             'tot_nghiep' => (string) $request->input('tot_nghiep', ''),
             'thu_tien' => (string) $request->input('thu_tien', ''),
             'can_thu' => (string) $request->input('can_thu', ''),
-            'per_page' => in_array($perPage, self::SO_DONG_TRANG, true) ? $perPage : 50,
+            'per_page' => in_array($perPage, self::SO_DONG_TRANG, true) ? $perPage : 100,
         ];
     }
 
@@ -191,7 +208,7 @@ class ThuTienHocVienController extends Controller
 
         return redirect()
             ->route('daotao.pdt.bc.thu-tien-hoc-vien', array_filter([
-                'ma_kh' => $redirectMaKh,
+                'ma_kh' => $redirectMaKh !== '' ? [$redirectMaKh] : null,
                 'tab' => self::TAB_DANG_XU_LY,
             ]))
             ->with('success', 'Đã thêm '.count($moi).' học viên vào danh sách'
@@ -465,8 +482,8 @@ class ThuTienHocVienController extends Controller
     private function locDanhSach(array $filters): Builder
     {
         $q = ThuTienHocVien::query()->where('DaXuLy', $filters['tab'] === self::TAB_DA_XU_LY);
-        if ($filters['ma_kh'] !== '') {
-            $q->where('MaKhoaHoc', $filters['ma_kh']);
+        if ($filters['ma_khs'] !== []) {
+            $q->whereIn('MaKhoaHoc', $filters['ma_khs']);
         }
         if ($filters['tot_nghiep'] === '1') {
             $maKetLuanDat = self::maDkCoKetLuanDat();

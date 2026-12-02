@@ -67,7 +67,7 @@
                 <form method="POST" action="{{ route('login.store') }}">
                     @csrf
                     <div class="form-group">
-                        <label for="so_dien_thoai">Số điện thoại</label>
+                        <label for="so_dien_thoai">Tên đăng nhập</label>
                         <input type="text" id="so_dien_thoai" name="so_dien_thoai" class="form-control"
                                value="{{ old('so_dien_thoai') }}" maxlength="20" required autofocus autocomplete="username">
                     </div>

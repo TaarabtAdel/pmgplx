@@ -215,8 +215,28 @@ class ChamSocHocVienController extends Controller
     {
         abort_unless(ChamSocHocVienBoTro::bangSanSang(), 503);
 
+        $khoaOptions = ChamSocHocVienBoTro::danhSachKhoa();
+        $nvTheoKhoa = $this->tenNhanVienTheoKhoa();
+        $soHvTheoKhoa = ChamSocHocVien::query()
+            ->whereNotNull('Khoa')
+            ->where('Khoa', '!=', '')
+            ->selectRaw('Khoa, COUNT(*) AS c')
+            ->groupBy('Khoa')
+            ->pluck('c', 'Khoa')
+            ->map(fn ($c) => (int) $c);
+
+        $bangKhoa = [];
+        foreach ($khoaOptions as $khoa) {
+            $k = (string) $khoa;
+            $bangKhoa[] = [
+                'khoa' => $k,
+                'so_hv' => (int) ($soHvTheoKhoa[$k] ?? 0),
+                'nhan_vien' => $nvTheoKhoa[$k] ?? [],
+            ];
+        }
+
         return view('TuyenSinh.cham-soc-hoc-vien.tong-hop', [
-            'khoaOptions' => ChamSocHocVienBoTro::danhSachKhoa(),
+            'bangKhoa' => $bangKhoa,
         ]);
     }
 

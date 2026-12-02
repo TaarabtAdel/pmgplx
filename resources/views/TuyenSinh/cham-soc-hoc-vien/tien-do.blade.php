@@ -2,13 +2,20 @@
 
 @section('title', 'Tiến độ chăm sóc học viên')
 
+@push('styles')
+<style>
+    #cshv-tien-do-bang tbody tr { cursor: pointer; }
+    #cshv-tien-do-bang tbody tr.cshv-row-chon > td { background-color: #dbeafe !important; }
+</style>
+@endpush
+
 @section('content')
     <div class="card card-panel">
         <div class="card-header">Chăm sóc học viên — tiến độ theo khóa</div>
         <div class="card-body">
 
             <div class="table-responsive">
-                <table class="table table-sm table-bordered mb-0" style="font-size: 0.82rem;">
+                <table id="cshv-tien-do-bang" class="table table-sm table-bordered mb-0" style="font-size: 0.82rem;">
                     <thead class="thead-light">
                         <tr>
                             <th rowspan="2" class="align-middle">Khóa</th>
@@ -73,3 +80,20 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    var bang = document.getElementById('cshv-tien-do-bang');
+    if (!bang) return;
+    bang.querySelector('tbody').addEventListener('click', function (e) {
+        var tr = e.target.closest('tr');
+        if (!tr || !tr.parentElement || tr.parentElement.tagName !== 'TBODY') return;
+        bang.querySelectorAll('tbody tr.cshv-row-chon').forEach(function (r) {
+            r.classList.remove('cshv-row-chon');
+        });
+        tr.classList.add('cshv-row-chon');
+    });
+})();
+</script>
+@endpush
