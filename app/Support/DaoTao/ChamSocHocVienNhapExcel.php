@@ -3,8 +3,11 @@
 namespace App\Support\DaoTao;
 
 use App\Models\DaoTao\ChamSocHocVien;
+use App\Models\DaoTao\ChamSocHocVienLog;
+use App\Models\HeThong\NguoiDung;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -37,7 +40,7 @@ final class ChamSocHocVienNhapExcel
 
     /**
      * @param  list<int|string>  $sheetIndexes
-     * @return array{them: int, cap_nhat: int, bo_qua: int, loi: list<string>}
+     * @return array{them: int, cap_nhat: int, bo_qua: int, da_rut: int, loi: list<string>}
      */
     public static function nhapSheets(string $path, array $sheetIndexes, ?int $nguoiId = null): array
     {
@@ -46,8 +49,11 @@ final class ChamSocHocVienNhapExcel
         $them = 0;
         $capNhat = 0;
         $boQua = 0;
+        $daRut = 0;
         $loi = [];
         $now = Carbon::now();
+        /** @var array<string, array<string, true>> Khoa => [CCCD => true] */
+        $cccdTheoKhoa = [];
 
         try {
             DB::connection('sqlsrv_manhlinh')->transaction(function () use (
@@ -58,7 +64,9 @@ final class ChamSocHocVienNhapExcel
                 &$them,
                 &$capNhat,
                 &$boQua,
-                &$loi
+                &$daRut,
+                &$loi,
+                &$cccdTheoKhoa
             ): void {
                 foreach ($indexes as $idx) {
                     $sheet = $ss->getSheet($idx);
@@ -92,6 +100,11 @@ final class ChamSocHocVienNhapExcel
                             'NguoiSuaId' => $nguoiId,
                         ];
 
+                        $khoa = (string) ($payload['Khoa'] ?? '');
+                        if ($khoa !== '') {
+                            $cccdTheoKhoa[$khoa][$cccd] = true;
+                        }
+
                         $row = ChamSocHocVien::query()->where('CCCD', $cccd)->first();
                         if ($row === null) {
                             ChamSocHocVien::query()->create(array_merge($payload, [
@@ -108,6 +121,8 @@ final class ChamSocHocVienNhapExcel
                         }
                     }
                 }
+
+                $daRut += self::danhDauDaRut($cccdTheoKhoa, $nguoiId, $now);
             });
         } finally {
             $ss->disconnectWorksheets();
@@ -117,8 +132,62 @@ final class ChamSocHocVienNhapExcel
             'them' => $them,
             'cap_nhat' => $capNhat,
             'bo_qua' => $boQua,
+            'da_rut' => $daRut,
             'loi' => $loi,
         ];
+    }
+
+    /**
+     * HV đang «Rút» thuộc khoá có trong file nhưng CCCD không còn trên file → «Đã rút».
+     *
+     * @param  array<string, array<string, true>>  $cccdTheoKhoa
+     */
+    private static function danhDauDaRut(array $cccdTheoKhoa, ?int $nguoiId, Carbon $now): int
+    {
+        if ($cccdTheoKhoa === []) {
+            return 0;
+        }
+
+        $tenNguoi = null;
+        if ($nguoiId !== null) {
+            $ten = trim((string) (NguoiDung::query()->whereKey($nguoiId)->value('Ten') ?? ''));
+            $tenNguoi = $ten !== '' ? $ten : ('#'.$nguoiId);
+        }
+
+        $count = 0;
+        foreach ($cccdTheoKhoa as $khoa => $cccdMap) {
+            $cccds = array_keys($cccdMap);
+            $query = ChamSocHocVien::query()
+                ->where('Khoa', $khoa)
+                ->where('TrangThaiHoSo', ChamSocHocVien::TRANG_THAI_HO_SO_RUT);
+            if ($cccds !== []) {
+                $query->whereNotIn('CCCD', $cccds);
+            }
+            $rows = $query->get();
+            foreach ($rows as $row) {
+                $cu = $row->TrangThaiHoSo;
+                $row->TrangThaiHoSo = ChamSocHocVien::TRANG_THAI_HO_SO_DA_RUT;
+                $row->NgayCapNhat = $now;
+                $row->NgaySua = $now;
+                $row->NguoiSuaId = $nguoiId;
+                $row->save();
+
+                if (Schema::connection('sqlsrv_manhlinh')->hasTable('ChamSocHocVienLog')) {
+                    ChamSocHocVienLog::query()->create([
+                        'ChamSocHocVienId' => $row->Id,
+                        'Truong' => ChamSocHocVienLog::TRUONG_TT_HO_SO,
+                        'GiaTriCu' => $cu,
+                        'GiaTriMoi' => ChamSocHocVien::TRANG_THAI_HO_SO_DA_RUT,
+                        'NguoiCapNhatId' => $nguoiId,
+                        'TenNguoiCapNhat' => $tenNguoi,
+                        'NgayCapNhat' => $now,
+                    ]);
+                }
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     /**

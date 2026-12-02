@@ -19,8 +19,8 @@ use App\Http\Controllers\DaoTao\Dat\TongHopDatHocVienController;
 use App\Http\Controllers\DaoTao\BaoCaoHocVienTheoDiaPhuongController;
 use App\Http\Controllers\DaoTao\BaoCaoLuuLuongDaoTaoController as DaoTaoBaoCaoLuuLuongDaoTaoController;
 use App\Http\Controllers\DaoTao\BaoCaoTienDoDaoTaoController;
-use App\Http\Controllers\DaoTao\ChamSocHocVienController;
 use App\Http\Controllers\DaoTao\ThuTienHocVienController;
+use App\Http\Controllers\TuyenSinh\ChamSocHocVienController as TuyenSinhChamSocHocVienController;
 use App\Http\Controllers\DaoTao\CapNhatGPLXHocVienController;
 use App\Http\Controllers\DaoTao\DanhSachPhanCongDaoTaoController;
 use App\Http\Controllers\DaoTao\DanhSachPhanCongTuLichController;
@@ -217,22 +217,9 @@ Route::prefix('daotao')->name('daotao.')->group(function () {
         ->whereNumber('thuTien')
         ->whereNumber('giaoDich')
         ->name('pdt.bc.thu-tien-hoc-vien.giao-dich.destroy');
-    Route::get('/phong-dao-tao/bao-cao/cham-soc-hoc-vien', [ChamSocHocVienController::class, 'index'])
+    // URL cũ → Tuyển Sinh / chăm sóc học viên
+    Route::redirect('/phong-dao-tao/bao-cao/cham-soc-hoc-vien', '/tuyen-sinh/cham-soc-hoc-vien/danh-sach-cham-soc')
         ->name('pdt.bc.cham-soc-hoc-vien');
-    Route::post('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/upload', [ChamSocHocVienController::class, 'upload'])
-        ->name('pdt.bc.cham-soc-hoc-vien.upload');
-    Route::post('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/import', [ChamSocHocVienController::class, 'import'])
-        ->name('pdt.bc.cham-soc-hoc-vien.import');
-    Route::get('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/huy-upload', [ChamSocHocVienController::class, 'cancelUpload'])
-        ->name('pdt.bc.cham-soc-hoc-vien.cancel-upload');
-    Route::get('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/xuat-excel', [ChamSocHocVienController::class, 'export'])
-        ->name('pdt.bc.cham-soc-hoc-vien.export');
-    Route::get('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/{id}/log', [ChamSocHocVienController::class, 'logs'])
-        ->whereNumber('id')
-        ->name('pdt.bc.cham-soc-hoc-vien.logs');
-    Route::put('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/{id}', [ChamSocHocVienController::class, 'update'])
-        ->whereNumber('id')
-        ->name('pdt.bc.cham-soc-hoc-vien.update');
 
     Route::get('/phong-dao-tao/bao-cao/cap-nhat-gplx', [CapNhatGPLXHocVienController::class, 'index'])
         ->name('pdt.bc.cap-nhat-gplx');
@@ -514,6 +501,43 @@ Route::prefix('trung-tam')->name('trungtam.')->group(function () {
         ->name('giao-vien.gop.store');
     Route::get('/xe-tap-lai', [TrungTamDanhSachXeTapLaiController::class, 'index'])
         ->name('xe-tap-lai.danh-sach');
+});
+
+Route::prefix('tuyen-sinh')->name('tuyensinh.')->group(function () {
+    Route::prefix('cham-soc-hoc-vien')->name('cshv.')->group(function () {
+        Route::get('/tien-do-cham-soc', [TuyenSinhChamSocHocVienController::class, 'tienDo'])
+            ->name('tien-do');
+        Route::get('/danh-sach-da-rut', [TuyenSinhChamSocHocVienController::class, 'daRut'])
+            ->name('da-rut');
+        Route::get('/danh-sach-da-rut/xuat-excel', [TuyenSinhChamSocHocVienController::class, 'exportDaRut'])
+            ->name('da-rut.export');
+        Route::get('/cap-nhat-danh-sach', [TuyenSinhChamSocHocVienController::class, 'capNhatDanhSach'])
+            ->name('cap-nhat-danh-sach');
+        Route::post('/cap-nhat-danh-sach/upload', [TuyenSinhChamSocHocVienController::class, 'upload'])
+            ->name('cap-nhat-danh-sach.upload');
+        Route::post('/cap-nhat-danh-sach/import', [TuyenSinhChamSocHocVienController::class, 'import'])
+            ->name('cap-nhat-danh-sach.import');
+        Route::get('/cap-nhat-danh-sach/huy-upload', [TuyenSinhChamSocHocVienController::class, 'cancelUpload'])
+            ->name('cap-nhat-danh-sach.cancel-upload');
+        Route::get('/tong-hop-danh-sach', [TuyenSinhChamSocHocVienController::class, 'tongHop'])
+            ->name('tong-hop');
+        Route::post('/tong-hop-danh-sach/xuat', [TuyenSinhChamSocHocVienController::class, 'tongHopXuat'])
+            ->name('tong-hop.xuat');
+        Route::get('/phan-cong-khoa', [TuyenSinhChamSocHocVienController::class, 'phanCongKhoa'])
+            ->name('phan-cong-khoa');
+        Route::post('/phan-cong-khoa', [TuyenSinhChamSocHocVienController::class, 'phanCongLuu'])
+            ->name('phan-cong-khoa.luu');
+        Route::get('/danh-sach-cham-soc', [TuyenSinhChamSocHocVienController::class, 'danhSach'])
+            ->name('danh-sach');
+        Route::get('/danh-sach-cham-soc/xuat-excel', [TuyenSinhChamSocHocVienController::class, 'export'])
+            ->name('danh-sach.export');
+        Route::get('/danh-sach-cham-soc/{id}/log', [TuyenSinhChamSocHocVienController::class, 'logs'])
+            ->whereNumber('id')
+            ->name('danh-sach.logs');
+        Route::put('/danh-sach-cham-soc/{id}', [TuyenSinhChamSocHocVienController::class, 'update'])
+            ->whereNumber('id')
+            ->name('danh-sach.update');
+    });
 });
 
 Route::prefix('he-thong')->name('hethong.')->group(function () {

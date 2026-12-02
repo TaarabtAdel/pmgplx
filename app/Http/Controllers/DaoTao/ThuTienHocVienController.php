@@ -212,9 +212,10 @@ class ThuTienHocVienController extends Controller
         $like = '%'.$search.'%';
         $query = self::truyVanHocVien()
             ->where(function (Builder $w) use ($like): void {
-                $w->where('n.HoVaTen', 'like', $like)
-                    ->orWhere('n.TenNLX', 'like', $like)
-                    ->orWhere('n.HoDemNLX', 'like', $like)
+                // Latin1_General_CI_AI: không phân biệt dấu (anh ≈ ánh ≈ ành).
+                $w->whereRaw('n.HoVaTen COLLATE Latin1_General_CI_AI LIKE ?', [$like])
+                    ->orWhereRaw('n.TenNLX COLLATE Latin1_General_CI_AI LIKE ?', [$like])
+                    ->orWhereRaw('n.HoDemNLX COLLATE Latin1_General_CI_AI LIKE ?', [$like])
                     ->orWhere('n.SoCMT', 'like', $like)
                     ->orWhere('n.MaDK', 'like', $like);
             })
@@ -497,20 +498,24 @@ class ThuTienHocVienController extends Controller
         }
         if ($filters['tu_khoa'] !== '') {
             $tk = $filters['tu_khoa'];
+            $like = '%'.$tk.'%';
             $maTheoTen = NguoiLX::query()
                 ->from('NguoiLX as n')
                 ->leftJoin('NguoiLX_HoSo as h', 'h.MaDK', '=', 'n.MaDK')
-                ->where(fn ($w) => $w->where('n.HoVaTen', 'like', '%'.$tk.'%')
-                    ->orWhere('n.TenNLX', 'like', '%'.$tk.'%')
-                    ->orWhere('n.HoDemNLX', 'like', '%'.$tk.'%')
-                    ->orWhere('n.SoCMT', 'like', '%'.$tk.'%')
-                    ->orWhere('h.SoHoSo', 'like', '%'.$tk.'%'))
+                ->where(function ($w) use ($like): void {
+                    // Latin1_General_CI_AI: không phân biệt dấu (anh ≈ ánh ≈ ành).
+                    $w->whereRaw('n.HoVaTen COLLATE Latin1_General_CI_AI LIKE ?', [$like])
+                        ->orWhereRaw('n.TenNLX COLLATE Latin1_General_CI_AI LIKE ?', [$like])
+                        ->orWhereRaw('n.HoDemNLX COLLATE Latin1_General_CI_AI LIKE ?', [$like])
+                        ->orWhere('n.SoCMT', 'like', $like)
+                        ->orWhere('h.SoHoSo', 'like', $like);
+                })
                 ->limit(2000)
                 ->pluck('n.MaDK')
                 ->map(fn ($m) => (string) $m)
                 ->all();
-            $q->where(fn ($w) => $w->where('MaDK', 'like', '%'.$tk.'%')
-                ->orWhere('SoDienThoai', 'like', '%'.$tk.'%')
+            $q->where(fn ($w) => $w->where('MaDK', 'like', $like)
+                ->orWhere('SoDienThoai', 'like', $like)
                 ->orWhereIn('MaDK', $maTheoTen ?: ['']));
         }
 

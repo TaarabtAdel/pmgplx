@@ -152,7 +152,7 @@
                                 $hsClass = match ($row->TrangThaiHoSo) {
                                     'Đủ hồ sơ' => 'cshv-hs-du',
                                     'Thiếu hồ sơ' => 'cshv-hs-thieu',
-                                    'Rút hoặc chuyển', 'Rút', 'Chuyển' => 'cshv-hs-rut',
+                                    'Rút', 'Chuyển' => 'cshv-hs-rut',
                                     default => '',
                                 };
                             @endphp
@@ -270,7 +270,6 @@
     var hsClassMap = {
         'Đủ hồ sơ': 'cshv-hs-du',
         'Thiếu hồ sơ': 'cshv-hs-thieu',
-        'Rút hoặc chuyển': 'cshv-hs-rut',
         'Rút': 'cshv-hs-rut',
         'Chuyển': 'cshv-hs-rut'
     };

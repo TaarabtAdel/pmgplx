@@ -279,7 +279,16 @@ final class CayChucNang
             ],
             [
                 'khoa' => 'tuyen-sinh', 'title' => 'Tuyển Sinh', 'children' => [
-                    ['khoa' => 'cham-soc-hoc-vien', 'title' => 'Chăm sóc học viên', 'route' => 'daotao.pdt.bc.cham-soc-hoc-vien', 'active' => ['daotao.pdt.bc.cham-soc-hoc-vien*']],
+                    [
+                        'khoa' => 'cham-soc-hoc-vien', 'title' => 'Chăm sóc học viên', 'children' => [
+                            ['khoa' => 'tien-do', 'title' => 'Tiến độ chăm sóc', 'route' => 'tuyensinh.cshv.tien-do', 'active' => ['tuyensinh.cshv.tien-do*']],
+                            ['khoa' => 'da-rut', 'title' => 'Danh sách đã rút', 'route' => 'tuyensinh.cshv.da-rut', 'active' => ['tuyensinh.cshv.da-rut*']],
+                            ['khoa' => 'cap-nhat-danh-sach', 'title' => 'Cập nhật danh sách', 'route' => 'tuyensinh.cshv.cap-nhat-danh-sach', 'active' => ['tuyensinh.cshv.cap-nhat-danh-sach*']],
+                            ['khoa' => 'tong-hop', 'title' => 'Tổng hợp danh sách', 'route' => 'tuyensinh.cshv.tong-hop', 'active' => ['tuyensinh.cshv.tong-hop*']],
+                            ['khoa' => 'phan-cong-khoa', 'title' => 'Phân công khoá', 'route' => 'tuyensinh.cshv.phan-cong-khoa', 'active' => ['tuyensinh.cshv.phan-cong-khoa*']],
+                            ['khoa' => 'danh-sach', 'title' => 'Danh sách chăm sóc', 'route' => 'tuyensinh.cshv.danh-sach', 'active' => ['tuyensinh.cshv.danh-sach*']],
+                        ],
+                    ],
                 ],
             ],
             [

@@ -1,0 +1,70 @@
+@extends('PMGPLX.layouts.quan-ly')
+
+@section('title', 'Tiến độ chăm sóc học viên')
+
+@section('content')
+    <div class="card card-panel">
+        <div class="card-header">Chăm sóc học viên — tiến độ theo khóa</div>
+        <div class="card-body">
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0" style="font-size: 0.82rem;">
+                    <thead class="thead-light">
+                        <tr>
+                            <th rowspan="2" class="align-middle">Khóa</th>
+                            <th rowspan="2" class="text-center align-middle">Tổng</th>
+                            <th colspan="{{ count($ttMoiOptions) + 1 }}" class="text-center">TT mời HV</th>
+                            <th colspan="{{ count($ttHoSoOptions) + 1 }}" class="text-center">TT hồ sơ</th>
+                        </tr>
+                        <tr>
+                            <th class="text-center text-muted" title="Chưa chọn">∅</th>
+                            @foreach ($ttMoiOptions as $opt)
+                                <th class="text-center" style="min-width:5.5rem;">{{ $opt }}</th>
+                            @endforeach
+                            <th class="text-center text-muted" title="Chưa chọn">∅</th>
+                            @foreach ($ttHoSoOptions as $opt)
+                                <th class="text-center" style="min-width:5.5rem;">{{ $opt }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($rows as $row)
+                            <tr>
+                                <td><strong>{{ $row['khoa'] }}</strong></td>
+                                <td class="text-center">{{ $row['tong'] }}</td>
+                                <td class="text-center">{{ $row['tt_moi']['__empty__'] ?? 0 }}</td>
+                                @foreach ($ttMoiOptions as $opt)
+                                    <td class="text-center">{{ $row['tt_moi'][$opt] ?? 0 }}</td>
+                                @endforeach
+                                <td class="text-center">{{ $row['tt_hs']['__empty__'] ?? 0 }}</td>
+                                @foreach ($ttHoSoOptions as $opt)
+                                    <td class="text-center">{{ $row['tt_hs'][$opt] ?? 0 }}</td>
+                                @endforeach
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="100" class="text-muted text-center py-4">Chưa có dữ liệu.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                    @if ($rows !== [])
+                        <tfoot class="font-weight-bold bg-light">
+                            <tr>
+                                <td>Tổng</td>
+                                <td class="text-center">{{ $tongAll }}</td>
+                                <td class="text-center">{{ $tongMoi['__empty__'] ?? 0 }}</td>
+                                @foreach ($ttMoiOptions as $opt)
+                                    <td class="text-center">{{ $tongMoi[$opt] ?? 0 }}</td>
+                                @endforeach
+                                <td class="text-center">{{ $tongHs['__empty__'] ?? 0 }}</td>
+                                @foreach ($ttHoSoOptions as $opt)
+                                    <td class="text-center">{{ $tongHs[$opt] ?? 0 }}</td>
+                                @endforeach
+                            </tr>
+                        </tfoot>
+                    @endif
+                </table>
+            </div>
+        </div>
+    </div>
+@endsection
