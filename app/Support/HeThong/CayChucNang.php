@@ -15,8 +15,8 @@ use Illuminate\Support\Str;
  */
 final class CayChucNang
 {
-    /** Tab QLĐT chèn giữa DAT và Hệ Thống (giữ thứ tự menu chính). */
-    private const VI_TRI_QLDT = 'he-thong';
+    /** Tab QLĐT chèn trước Tuyển Sinh / Hệ Thống (khớp thứ tự menu chính). */
+    private const VI_TRI_QLDT = 'tuyen-sinh';
 
     /** @var list<array<string, mixed>>|null */
     private static ?array $cay = null;
@@ -275,6 +275,11 @@ final class CayChucNang
                         $dat('dieu-kien-do-phien', 'Điều kiện dò phiên'),
                         $dat('dieu-kien-dat', 'Điều kiện đạt'),
                     ]],
+                ],
+            ],
+            [
+                'khoa' => 'tuyen-sinh', 'title' => 'Tuyển Sinh', 'children' => [
+                    ['khoa' => 'cham-soc-hoc-vien', 'title' => 'Chăm sóc học viên', 'route' => 'daotao.pdt.bc.cham-soc-hoc-vien', 'active' => ['daotao.pdt.bc.cham-soc-hoc-vien*']],
                 ],
             ],
             [

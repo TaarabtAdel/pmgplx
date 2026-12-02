@@ -380,7 +380,7 @@
             </li>
             @php $cayChucNang = \App\Support\HeThong\CayChucNang::cay(); @endphp
             @foreach ($cayChucNang as $tabCay)
-                @if (! str_starts_with($tabCay['khoa'], 'qldt-') && $tabCay['khoa'] !== 'he-thong')
+                @if (! str_starts_with($tabCay['khoa'], 'qldt-') && ! in_array($tabCay['khoa'], ['tuyen-sinh', 'he-thong'], true))
                     @include('PMGPLX.layouts.partials.menu-tab', ['tab' => $tabCay])
                 @endif
             @endforeach
@@ -407,7 +407,7 @@
                 </li>
             @endforeach
             @foreach ($cayChucNang as $tabCay)
-                @if ($tabCay['khoa'] === 'he-thong')
+                @if (in_array($tabCay['khoa'], ['tuyen-sinh', 'he-thong'], true))
                     @include('PMGPLX.layouts.partials.menu-tab', ['tab' => $tabCay])
                 @endif
             @endforeach

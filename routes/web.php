@@ -19,6 +19,7 @@ use App\Http\Controllers\DaoTao\Dat\TongHopDatHocVienController;
 use App\Http\Controllers\DaoTao\BaoCaoHocVienTheoDiaPhuongController;
 use App\Http\Controllers\DaoTao\BaoCaoLuuLuongDaoTaoController as DaoTaoBaoCaoLuuLuongDaoTaoController;
 use App\Http\Controllers\DaoTao\BaoCaoTienDoDaoTaoController;
+use App\Http\Controllers\DaoTao\ChamSocHocVienController;
 use App\Http\Controllers\DaoTao\ThuTienHocVienController;
 use App\Http\Controllers\DaoTao\CapNhatGPLXHocVienController;
 use App\Http\Controllers\DaoTao\DanhSachPhanCongDaoTaoController;
@@ -216,6 +217,23 @@ Route::prefix('daotao')->name('daotao.')->group(function () {
         ->whereNumber('thuTien')
         ->whereNumber('giaoDich')
         ->name('pdt.bc.thu-tien-hoc-vien.giao-dich.destroy');
+    Route::get('/phong-dao-tao/bao-cao/cham-soc-hoc-vien', [ChamSocHocVienController::class, 'index'])
+        ->name('pdt.bc.cham-soc-hoc-vien');
+    Route::post('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/upload', [ChamSocHocVienController::class, 'upload'])
+        ->name('pdt.bc.cham-soc-hoc-vien.upload');
+    Route::post('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/import', [ChamSocHocVienController::class, 'import'])
+        ->name('pdt.bc.cham-soc-hoc-vien.import');
+    Route::get('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/huy-upload', [ChamSocHocVienController::class, 'cancelUpload'])
+        ->name('pdt.bc.cham-soc-hoc-vien.cancel-upload');
+    Route::get('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/xuat-excel', [ChamSocHocVienController::class, 'export'])
+        ->name('pdt.bc.cham-soc-hoc-vien.export');
+    Route::get('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/{id}/log', [ChamSocHocVienController::class, 'logs'])
+        ->whereNumber('id')
+        ->name('pdt.bc.cham-soc-hoc-vien.logs');
+    Route::put('/phong-dao-tao/bao-cao/cham-soc-hoc-vien/{id}', [ChamSocHocVienController::class, 'update'])
+        ->whereNumber('id')
+        ->name('pdt.bc.cham-soc-hoc-vien.update');
+
     Route::get('/phong-dao-tao/bao-cao/cap-nhat-gplx', [CapNhatGPLXHocVienController::class, 'index'])
         ->name('pdt.bc.cap-nhat-gplx');
     Route::get('/phong-dao-tao/bao-cao/cap-nhat-gplx/tim-hoc-vien', [CapNhatGPLXHocVienController::class, 'timHocVienOptions'])

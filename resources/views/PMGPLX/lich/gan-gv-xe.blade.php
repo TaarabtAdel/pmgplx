@@ -33,6 +33,7 @@
     .gan-badge-lich { background: #e8f4ff; color: #1f4e79; }
     .gan-badge-gan { background: #e7f6ea; color: #1e6b34; }
     .gan-badge-thieu { background: #fff3cd; color: #856404; }
+    .gan-tim-kq { font-size: 0.78rem; color: #667; min-height: 1.1rem; }
 </style>
 @endpush
 
@@ -98,16 +99,20 @@
                         <h5 class="section-title mb-0">Giáo viên</h5>
                         <div>
                             <button type="button" class="btn btn-link btn-sm p-0 mr-2" data-check="gv" data-mode="lich">Chọn từ lịch</button>
-                            <button type="button" class="btn btn-link btn-sm p-0 mr-2" data-check="gv" data-mode="all">Chọn tất cả</button>
-                            <button type="button" class="btn btn-link btn-sm p-0" data-check="gv" data-mode="none">Bỏ chọn</button>
+                            <button type="button" class="btn btn-link btn-sm p-0 mr-2" data-check="gv" data-mode="all">Chọn đang hiện</button>
+                            <button type="button" class="btn btn-link btn-sm p-0" data-check="gv" data-mode="none">Bỏ chọn đang hiện</button>
                         </div>
                     </div>
+                    <input type="search" class="form-control form-control-sm mb-1" id="tim-gv"
+                           placeholder="Tìm tên / mã GV / loại…" autocomplete="off" spellcheck="false">
+                    <p class="gan-tim-kq mb-1" id="tim-gv-kq" aria-live="polite"></p>
                     <div class="gan-box" id="box-gv">
                         @forelse ($giaoVien as $gv)
                             @php
                                 $checked = $gv['tu_lich'] || $gv['da_gan'];
+                                $timGv = mb_strtolower(trim($gv['ten_gv'].' '.$gv['ma_gv'].' '.$gv['loai_gv']), 'UTF-8');
                             @endphp
-                            <label class="gan-item mb-0">
+                            <label class="gan-item mb-0" data-tim="{{ $timGv }}">
                                 <input type="checkbox" name="ma_gv[]" value="{{ $gv['ma_gv'] }}"
                                        class="mt-1 chk-gv" data-tu-lich="{{ $gv['tu_lich'] ? 1 : 0 }}"
                                        @checked($checked)>
@@ -140,16 +145,20 @@
                         <h5 class="section-title mb-0">Xe tập</h5>
                         <div>
                             <button type="button" class="btn btn-link btn-sm p-0 mr-2" data-check="xe" data-mode="lich">Chọn từ lịch</button>
-                            <button type="button" class="btn btn-link btn-sm p-0 mr-2" data-check="xe" data-mode="all">Chọn tất cả</button>
-                            <button type="button" class="btn btn-link btn-sm p-0" data-check="xe" data-mode="none">Bỏ chọn</button>
+                            <button type="button" class="btn btn-link btn-sm p-0 mr-2" data-check="xe" data-mode="all">Chọn đang hiện</button>
+                            <button type="button" class="btn btn-link btn-sm p-0" data-check="xe" data-mode="none">Bỏ chọn đang hiện</button>
                         </div>
                     </div>
+                    <input type="search" class="form-control form-control-sm mb-1" id="tim-xe"
+                           placeholder="Tìm biển số…" autocomplete="off" spellcheck="false">
+                    <p class="gan-tim-kq mb-1" id="tim-xe-kq" aria-live="polite"></p>
                     <div class="gan-box" id="box-xe">
                         @forelse ($xe as $x)
                             @php
                                 $checked = $x['tu_lich'] || $x['da_gan'];
+                                $timXe = mb_strtolower(trim($x['bien_so']), 'UTF-8');
                             @endphp
-                            <label class="gan-item mb-0">
+                            <label class="gan-item mb-0" data-tim="{{ $timXe }}">
                                 <input type="checkbox" name="bien_so[]" value="{{ $x['bien_so'] }}"
                                        class="mt-1 chk-xe" data-tu-lich="{{ $x['tu_lich'] ? 1 : 0 }}"
                                        @checked($checked)>
@@ -200,12 +209,49 @@
         });
     }
 
+    function boDau(s) {
+        return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    function ganTim(boxId, inputId, kqId) {
+        var box = document.getElementById(boxId);
+        var input = document.getElementById(inputId);
+        var kq = document.getElementById(kqId);
+        if (!box || !input) return;
+
+        var apDung = function () {
+            var q = boDau(input.value).trim();
+            var items = box.querySelectorAll('.gan-item');
+            var hien = 0;
+            var tong = items.length;
+            items.forEach(function (el) {
+                var hay = q === '' || boDau(el.getAttribute('data-tim') || '').indexOf(q) >= 0;
+                el.classList.toggle('d-none', !hay);
+                if (hay) hien++;
+            });
+            if (!kq) return;
+            if (q === '') kq.textContent = '';
+            else if (hien === 0) kq.textContent = 'Không khớp «' + input.value.trim() + '».';
+            else kq.textContent = 'Hiện ' + hien + '/' + tong;
+        };
+
+        input.addEventListener('input', apDung);
+        input.addEventListener('search', apDung);
+    }
+
+    ganTim('box-gv', 'tim-gv', 'tim-gv-kq');
+    ganTim('box-xe', 'tim-xe', 'tim-xe-kq');
+
     document.querySelectorAll('[data-check]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             var kind = btn.getAttribute('data-check');
             var mode = btn.getAttribute('data-mode');
-            var sel = kind === 'gv' ? '.chk-gv' : '.chk-xe';
-            document.querySelectorAll(sel).forEach(function (cb) {
+            var box = document.getElementById(kind === 'gv' ? 'box-gv' : 'box-xe');
+            if (!box) return;
+            box.querySelectorAll('.gan-item').forEach(function (item) {
+                if (item.classList.contains('d-none')) return;
+                var cb = item.querySelector(kind === 'gv' ? '.chk-gv' : '.chk-xe');
+                if (!cb) return;
                 if (mode === 'all') cb.checked = true;
                 else if (mode === 'none') cb.checked = false;
                 else if (mode === 'lich') cb.checked = cb.getAttribute('data-tu-lich') === '1';
