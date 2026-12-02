@@ -494,10 +494,9 @@ final class TienDoDaoTaoNam
                 $tangGv = (int) $loai->tangXe->filter(fn ($t) => $t->TuNgay->lte($khaiGiang))->sum('SoXe');
                 $soGv = max(0, $gvCoBan + $tangGv);
 
-                $tenLoai = (string) $loai->TenLoai;
                 $duKien[] = [
                     'nguon' => 'du_kien',
-                    'ten' => 'Dự kiến '.$tenLoai.($i > 0 ? ' ('.($i + 1).')' : ''),
+                    'ten' => 'Dự kiến '.(string) $loai->TenLoai, // số (1)(2)… gán lại theo năm ở dưới
                     'ma_khoa_lop' => [],
                     'hang' => $hang,
                     'loai_khoa' => (string) $loai->TenLoai,
@@ -518,7 +517,20 @@ final class TienDoDaoTaoNam
             }
         }
 
-        usort($duKien, fn (array $a, array $b): int => $a['khai_giang'] <=> $b['khai_giang']);
+        usort($duKien, fn (array $a, array $b): int => $a['khai_giang'] <=> $b['khai_giang']
+            ?: (array_search($a['hang'], self::HANG, true) <=> array_search($b['hang'], self::HANG, true)));
+
+        // Qua năm mới: mỗi loại khoá đánh số (1), (2)… lại từ đầu trong năm báo cáo.
+        $sttTheoLoai = [];
+        foreach ($duKien as &$k) {
+            if ($k['khai_giang']->year !== $this->nam) {
+                continue;
+            }
+            $loai = (string) $k['loai_khoa'];
+            $sttTheoLoai[$loai] = ($sttTheoLoai[$loai] ?? 0) + 1;
+            $k['ten'] = 'Dự kiến '.$loai.' ('.$sttTheoLoai[$loai].')';
+        }
+        unset($k);
 
         return [$duKien, $canhBao];
     }
