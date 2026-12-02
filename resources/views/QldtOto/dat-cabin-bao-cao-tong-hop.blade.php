@@ -53,9 +53,10 @@
                         <input type="date" class="form-control form-control-sm" id="den_ngay" name="den_ngay" value="{{ $den_ngay }}">
                     </div>
                     <div class="form-group col-md-2">
-                        <label for="ngay_bao_cao">Ngày báo cáo</label>
+                        <label for="ngay_bao_cao">Ngày xuất <span class="text-danger">*</span></label>
                         <input type="date" class="form-control form-control-sm" id="ngay_bao_cao" name="ngay_bao_cao"
-                               value="{{ $ngay_bao_cao }}" required>
+                               value="{{ $ngay_bao_cao ?: now()->format('Y-m-d') }}" required>
+                        <small class="text-muted">In «Quảng Trị, ngày …» trên BC/biên bản.</small>
                     </div>
                     <div class="form-group col-md-1 d-flex align-items-end">
                         <button type="submit" class="btn btn-outline-primary btn-sm">Lọc</button>

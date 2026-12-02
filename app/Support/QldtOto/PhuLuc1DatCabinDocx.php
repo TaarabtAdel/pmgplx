@@ -54,8 +54,8 @@ final class PhuLuc1DatCabinDocx
         try {
             $ngay = Carbon::parse($data['ngay_bao_cao']);
             $processor->setValue('dia_diem', self::esc('Quảng Trị'));
-            $processor->setValue('ngay', (string) $ngay->day);
-            $processor->setValue('thang', (string) $ngay->month);
+            $processor->setValue('ngay', sprintf('%02d', (int) $ngay->day));
+            $processor->setValue('thang', sprintf('%02d', (int) $ngay->month));
             $processor->setValue('nam', (string) $ngay->year);
             $processor->setValue('ho_ten', self::esc($data['ho_ten'] ?? ''));
             $processor->setValue('ma_hoc_vien', self::esc($data['ma_hoc_vien'] ?? ''));

@@ -26,6 +26,10 @@ class DatCabinPhuLuc5Controller extends Controller
         $maKhoa = trim((string) $request->query('ma_khoa_hoc', ''));
         $tuNgay = trim((string) $request->query('tu_ngay', ''));
         $denNgay = trim((string) $request->query('den_ngay', ''));
+        $ngayBaoCao = trim((string) $request->query('ngay_bao_cao', old('ngay_bao_cao', now()->format('Y-m-d'))));
+        if ($ngayBaoCao === '') {
+            $ngayBaoCao = now()->format('Y-m-d');
+        }
 
         $dem = null;
         if ($maKhoa !== '') {
@@ -43,6 +47,7 @@ class DatCabinPhuLuc5Controller extends Controller
             'ma_khoa_hoc' => $maKhoa,
             'tu_ngay' => $tuNgay,
             'den_ngay' => $denNgay,
+            'ngay_bao_cao' => $ngayBaoCao,
             'dem' => $dem,
             'linkTongHop' => route('daotao.pdt.dat.tong-hop-hoc-vien', array_filter([
                 'ma_khoa_hoc' => $maKhoa,
@@ -72,6 +77,7 @@ class DatCabinPhuLuc5Controller extends Controller
             'ma_khoa_hoc' => ['required', 'string', 'max:50'],
             'tu_ngay' => ['required', 'date'],
             'den_ngay' => ['required', 'date'],
+            'ngay_bao_cao' => ['required', 'date'],
         ]);
 
         $dem = PhuLuc5DatDemHocVien::demTheoHang($validated);
@@ -83,7 +89,8 @@ class DatCabinPhuLuc5Controller extends Controller
                 Carbon::parse($validated['tu_ngay']),
                 Carbon::parse($validated['den_ngay']),
                 $dem,
-                $out
+                $out,
+                Carbon::parse($validated['ngay_bao_cao'])
             );
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', $e->getMessage());

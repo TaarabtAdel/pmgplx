@@ -55,6 +55,11 @@
                         <input type="date" class="form-control form-control-sm" id="den_ngay" name="den_ngay"
                                value="{{ $den_ngay }}">
                     </div>
+                    <div class="form-group col-md-2">
+                        <label for="ngay_bao_cao">Ngày xuất <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control form-control-sm" id="ngay_bao_cao" name="ngay_bao_cao"
+                               value="{{ $ngay_bao_cao ?? now()->format('Y-m-d') }}" required>
+                    </div>
                     <div class="form-group col-md-2 d-flex align-items-end">
                         <button type="submit" class="btn btn-outline-primary btn-sm mr-1">Lọc</button>
                         <a href="{{ route('qldtoto.4-dat-cabin-phu-luc-6.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
@@ -70,6 +75,7 @@
                     @endforeach
                     <input type="hidden" name="tu_ngay" value="{{ $tu_ngay }}">
                     <input type="hidden" name="den_ngay" value="{{ $den_ngay }}">
+                    <input type="hidden" name="ngay_bao_cao" value="{{ $ngay_bao_cao ?? now()->format('Y-m-d') }}">
 
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <div class="small text-muted">

@@ -111,9 +111,9 @@
                             </select>
                         </div>
                         <div class="form-group col-md-2">
-                            <label class="small text-muted mb-1" for="ngay_bao_cao">Ngày báo cáo (Word)</label>
+                            <label class="small text-muted mb-1" for="ngay_bao_cao">Ngày xuất (Word) <span class="text-danger">*</span></label>
                             <input type="date" class="form-control form-control-sm" name="ngay_bao_cao" id="ngay_bao_cao"
-                                   value="{{ $ngay_bao_cao }}">
+                                   value="{{ $ngay_bao_cao ?: now()->format('Y-m-d') }}" required>
                         </div>
                     </div>
                 </div>

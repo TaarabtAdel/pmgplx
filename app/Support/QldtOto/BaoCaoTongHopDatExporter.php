@@ -148,14 +148,11 @@ final class BaoCaoTongHopDatExporter
         $dom->loadXML($xml);
         $xpath = DocxTextReplacer::xpath($dom);
 
+        $dongNgay = 'Quảng Trị, ngày '.BaoCaoDangKyKhoaHoc::dongNgayThangNam($ngay);
         foreach ($xpath->query('//w:p') ?: [] as $p) {
             $chu = $p->textContent ?? '';
             if (str_contains($chu, 'Quảng Trị') && str_contains($chu, 'ngày') && str_contains($chu, 'tháng')) {
-                DocxTextReplacer::setParagraphText(
-                    $xpath,
-                    $p,
-                    'Quảng Trị, ngày '.$ngay->day.' tháng '.$ngay->month.' năm '.$ngay->year
-                );
+                DocxTextReplacer::setParagraphText($xpath, $p, $dongNgay);
                 break;
             }
         }
@@ -375,14 +372,35 @@ final class BaoCaoTongHopDatExporter
         $dom->loadXML($xml);
         $xpath = DocxTextReplacer::xpath($dom);
 
+        $dongNgay = 'ngày '.BaoCaoDangKyKhoaHoc::dongNgayThangNam($ngay);
         foreach ($xpath->query('//w:p') ?: [] as $p) {
             $chu = $p->textContent ?? '';
             if (str_contains($chu, 'Quảng Trị') && str_contains($chu, 'tháng') && str_contains($chu, 'năm') && ! str_contains($chu, 'Hôm nay')) {
                 DocxTextReplacer::setParagraphText(
                     $xpath,
                     $p,
-                    'Quảng Trị, ngày '.$ngay->day.' tháng '.$ngay->month.' năm '.$ngay->year
+                    'Quảng Trị, '.$dongNgay
                 );
+            }
+            if (str_contains($chu, 'Hôm nay') && str_contains($chu, 'tháng') && str_contains($chu, 'năm')) {
+                $moi = preg_replace(
+                    '/ngày\s*[.…]*\s*tháng\s*\d*\s*năm\s*\d*/iu',
+                    $dongNgay,
+                    $chu
+                );
+                if (is_string($moi) && $moi !== $chu) {
+                    DocxTextReplacer::setParagraphText($xpath, $p, preg_replace('/\s+/u', ' ', trim($moi)) ?? $moi);
+                }
+            }
+            if (str_contains($chu, 'trình ngày') && str_contains($chu, 'tháng')) {
+                $moi = preg_replace(
+                    '/ngày\s*[.…]*\s*tháng\s*\d*\s*năm\s*\d*/iu',
+                    $dongNgay,
+                    $chu
+                );
+                if (is_string($moi) && $moi !== $chu) {
+                    DocxTextReplacer::setParagraphText($xpath, $p, preg_replace('/\s+/u', ' ', trim($moi)) ?? $moi);
+                }
             }
             if (str_contains($chu, 'Tổng số học viên được nhà trường xác nhận')
                 || (str_contains($chu, 'tham gia sát hạch trong đợt này là') && str_contains($chu, 'người'))) {

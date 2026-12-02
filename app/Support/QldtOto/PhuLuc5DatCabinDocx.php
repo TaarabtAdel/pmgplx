@@ -18,7 +18,8 @@ final class PhuLuc5DatCabinDocx
         Carbon $tuNgay,
         Carbon $denNgay,
         array $dem,
-        string $outputPath
+        string $outputPath,
+        ?Carbon $ngayXuat = null
     ): void {
         $src = resource_path(self::TEMPLATE);
         if (! is_file($src)) {
@@ -45,6 +46,9 @@ final class PhuLuc5DatCabinDocx
             throw new \RuntimeException('document.xml không hợp lệ.');
         }
 
+        $ngayXuat ??= Carbon::now();
+        self::chenDongNgayXuat($xpath, $body, $ngayXuat);
+
         $khoangNgay = sprintf(
             '( Từ ngày: %s đến ngày: %s)',
             self::ngaySlashes($tuNgay),
@@ -63,6 +67,33 @@ final class PhuLuc5DatCabinDocx
 
         $zip->addFromString('word/document.xml', $dom->saveXML());
         $zip->close();
+    }
+
+    /** Chèn «Quảng Trị, Ngày …» ngay dưới dòng «Độc lập – Tự do – Hạnh Phúc». */
+    private static function chenDongNgayXuat(\DOMXPath $xpath, \DOMNode $body, Carbon $ngay): void
+    {
+        $dong = 'Quảng Trị, Ngày '.BaoCaoDangKyKhoaHoc::dongNgayThangNam($ngay);
+        $sauHanhPhuc = null;
+        foreach ($xpath->query('.//w:p', $body) ?: [] as $p) {
+            if (! $p instanceof \DOMElement) {
+                continue;
+            }
+            $chu = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $p->textContent ?? '') ?? ''));
+            if (str_contains($chu, 'độc lập') && str_contains($chu, 'hạnh')) {
+                $sauHanhPhuc = $p;
+                break;
+            }
+        }
+        if ($sauHanhPhuc === null) {
+            return;
+        }
+
+        $moi = $sauHanhPhuc->cloneNode(true);
+        if (! $moi instanceof \DOMElement) {
+            return;
+        }
+        DocxTextReplacer::setParagraphText($xpath, $moi, $dong);
+        $sauHanhPhuc->parentNode?->insertBefore($moi, $sauHanhPhuc->nextSibling);
     }
 
     /**

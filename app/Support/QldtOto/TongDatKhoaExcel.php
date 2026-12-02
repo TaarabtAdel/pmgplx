@@ -10,7 +10,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 final class TongDatKhoaExcel
 {
-    private const TEMPLATE = 'templates/oto/tong-dat-khoa.goc.xlsx';
+    private const TEMPLATE = 'templates/oto/tong-dat-khoa.xlsx';
 
     private const ROW_INFO = 3;
 
@@ -119,7 +119,7 @@ final class TongDatKhoaExcel
 
     private static function capNhatNgayDauTrang(Worksheet $sheet, Carbon $ngay): void
     {
-        $dongNgay = 'Quảng Trị, Ngày '.$ngay->day.' tháng '.$ngay->month.' năm '.$ngay->year;
+        $dongNgay = 'Quảng Trị, Ngày '.BaoCaoDangKyKhoaHoc::dongNgayThangNam($ngay);
         $tieuNgu = "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n--------------------------------\n".$dongNgay;
         $sheet->setCellValue('F1', $tieuNgu);
     }

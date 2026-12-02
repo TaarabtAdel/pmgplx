@@ -26,6 +26,10 @@ class DatCabinPhuLuc6Controller extends Controller
         $maKhoa = array_values(array_filter(array_map('strval', (array) $request->input('ma_khoa_hoc', old('ma_khoa_hoc', [])))));
         $tuNgay = $request->input('tu_ngay', old('tu_ngay'));
         $denNgay = $request->input('den_ngay', old('den_ngay'));
+        $ngayBaoCao = $request->input('ngay_bao_cao', old('ngay_bao_cao', now()->format('Y-m-d')));
+        if (! is_string($ngayBaoCao) || trim($ngayBaoCao) === '') {
+            $ngayBaoCao = now()->format('Y-m-d');
+        }
 
         $preview = session(self::SESSION_PREVIEW);
         if (! is_array($preview)) {
@@ -48,6 +52,7 @@ class DatCabinPhuLuc6Controller extends Controller
             'ma_khoa_hoc' => $maKhoa,
             'tu_ngay' => is_string($tuNgay) ? $tuNgay : '',
             'den_ngay' => is_string($denNgay) ? $denNgay : '',
+            'ngay_bao_cao' => $ngayBaoCao,
             'preview' => $preview,
         ]);
     }
@@ -59,6 +64,7 @@ class DatCabinPhuLuc6Controller extends Controller
             'ma_khoa_hoc.*' => ['string', 'max:50'],
             'tu_ngay' => ['nullable', 'date'],
             'den_ngay' => ['nullable', 'date'],
+            'ngay_bao_cao' => ['required', 'date'],
             'ma_hoc_vien_chon' => ['nullable', 'array'],
             'ma_hoc_vien_chon.*' => ['string', 'max:120'],
         ]);
@@ -92,7 +98,7 @@ class DatCabinPhuLuc6Controller extends Controller
 
         $out = sys_get_temp_dir().'/'.uniqid('phu-luc-6-', true).'.xlsx';
         try {
-            PhuLuc6DatCabinExcel::taiVe($rows, $out);
+            PhuLuc6DatCabinExcel::taiVe($rows, $out, $validated['ngay_bao_cao']);
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

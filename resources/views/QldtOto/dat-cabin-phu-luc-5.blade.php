@@ -41,15 +41,21 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="form-group col-md-3">
+                    <div class="form-group col-md-2">
                         <label for="tu_ngay">Từ ngày (phiên)</label>
                         <input type="date" class="form-control form-control-sm" id="tu_ngay" name="tu_ngay"
                                value="{{ old('tu_ngay', $tu_ngay) }}" required>
                     </div>
-                    <div class="form-group col-md-3">
+                    <div class="form-group col-md-2">
                         <label for="den_ngay">Đến ngày (phiên)</label>
                         <input type="date" class="form-control form-control-sm" id="den_ngay" name="den_ngay"
                                value="{{ old('den_ngay', $den_ngay) }}" required>
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label for="ngay_bao_cao">Ngày xuất <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control form-control-sm" id="ngay_bao_cao" name="ngay_bao_cao"
+                               value="{{ old('ngay_bao_cao', $ngay_bao_cao ?? now()->format('Y-m-d')) }}" required>
+                        <small class="text-muted">In «Quảng Trị, Ngày …» đầu trang.</small>
                     </div>
                 </div>
 
@@ -107,7 +113,8 @@
             var params = new URLSearchParams({
                 ma_khoa_hoc: ma,
                 tu_ngay: $('#tu_ngay').val() || '',
-                den_ngay: $('#den_ngay').val() || ''
+                den_ngay: $('#den_ngay').val() || '',
+                ngay_bao_cao: $('#ngay_bao_cao').val() || ''
             });
             window.location = @json(route('qldtoto.4-dat-cabin.index')) + '?' + params.toString();
         });

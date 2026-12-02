@@ -17,7 +17,7 @@
         <div class="card-header">{{ $item['title'] }}</div>
         <div class="card-body">
             <div class="alert alert-info small py-2">
-                Mẫu <code>tong-dat-khoa.goc.xlsx</code> — báo cáo tổng DAT theo khóa.
+                Mẫu <code>tong-dat-khoa.xlsx</code> — báo cáo tổng DAT theo khóa.
                 <strong>Tổng thời gian / quãng đường</strong> mỗi học viên = cộng <strong>tất cả</strong> phiên (cả Không đạt).
                 Bảng tóm tắt hạng: cột <strong>Đủ điều kiện</strong> / <strong>Không đủ điều kiện</strong> = số học viên đạt / chưa đạt chương trình
                 (cùng tiêu chí ghi chú HT trên danh sách).
@@ -42,9 +42,10 @@
                         </select>
                     </div>
                     <div class="form-group col-md-3">
-                        <label for="ngay_bao_cao">Ngày báo cáo</label>
+                        <label for="ngay_bao_cao">Ngày xuất / báo cáo <span class="text-danger">*</span></label>
                         <input type="date" class="form-control form-control-sm" name="ngay_bao_cao" id="ngay_bao_cao"
-                               value="{{ old('ngay_bao_cao', $ngay_bao_cao) }}" required>
+                               value="{{ old('ngay_bao_cao', $ngay_bao_cao ?? now()->format('Y-m-d')) }}" required>
+                        <small class="text-muted">In vào dòng «Quảng Trị, Ngày …» và tiêu đề báo cáo.</small>
                     </div>
                     <div class="form-group col-md-2">
                         <label for="tu_ngay">Từ ngày phiên</label>

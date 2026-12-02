@@ -4,6 +4,7 @@ namespace App\Support\QldtOto;
 
 use App\Support\DaoTao\PhuLuc6DatBaoCao;
 use App\Support\QldtOto\KtmChiTiet\DocSheet;
+use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
@@ -16,7 +17,7 @@ final class PhuLuc6DatCabinExcel
     /**
      * @param  list<array<string, mixed>>  $rows
      */
-    public static function taiVe(array $rows, string $outputPath): void
+    public static function taiVe(array $rows, string $outputPath, ?string $ngayBaoCao = null): void
     {
         $src = resource_path(self::TEMPLATE);
         if (! is_file($src)) {
@@ -30,6 +31,7 @@ final class PhuLuc6DatCabinExcel
         $spreadsheet = IOFactory::load($outputPath);
         try {
             $sheet = $spreadsheet->getActiveSheet();
+            self::capNhatNgayTieuDe($sheet, $ngayBaoCao);
             $signRow = self::timHangXacNhan($sheet);
             if ($signRow === null) {
                 $signRow = self::DATA_ROW_START + count($rows) + 2;
@@ -74,6 +76,20 @@ final class PhuLuc6DatCabinExcel
         } finally {
             $spreadsheet->disconnectWorksheets();
         }
+    }
+
+    private static function capNhatNgayTieuDe(Worksheet $sheet, ?string $ngayBaoCao): void
+    {
+        $ngay = $ngayBaoCao ? Carbon::parse($ngayBaoCao) : Carbon::now();
+        $dongNgay = 'Quảng Trị, Ngày '.BaoCaoDangKyKhoaHoc::dongNgayThangNam($ngay);
+        $tieuDe = trim((string) $sheet->getCell('A1')->getValue());
+        $tieuDe = preg_replace('/\n*Quảng Trị,\s*Ngày\s+.+$/u', '', $tieuDe) ?? $tieuDe;
+        $sheet->setCellValue('A1', rtrim($tieuDe)."\n".$dongNgay);
+        $h = (float) $sheet->getRowDimension(1)->getRowHeight();
+        if ($h > 0 && $h < 70) {
+            $sheet->getRowDimension(1)->setRowHeight(70);
+        }
+        $sheet->getStyle('A1')->getAlignment()->setWrapText(true);
     }
 
     private static function timHangXacNhan(Worksheet $sheet): ?int
