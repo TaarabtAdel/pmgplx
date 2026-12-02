@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\QldtOto\LichSuXuatHienThi;
+use App\Support\QldtOto\LichSuXuatMoLai;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
@@ -16,6 +17,11 @@ class ChuanBiLichSuXuatQldtOto
         $data = LichSuXuatHienThi::choRequest($request);
         if ($data !== []) {
             View::share($data);
+        }
+
+        $thamSo = LichSuXuatMoLai::thamSoTuRequest($request);
+        if ($thamSo !== []) {
+            View::share('qldtOtoFormTuLichSu', $thamSo);
         }
 
         return $next($request);

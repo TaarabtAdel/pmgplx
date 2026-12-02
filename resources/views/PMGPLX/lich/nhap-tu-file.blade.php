@@ -51,7 +51,8 @@
                 của <strong>mỗi mã khóa học</strong> có trong file đang nhập,
                 rồi ghi <strong>lịch mới</strong> từ file với
                 <code>IsKhoaHocGiaoVien=0</code> / <code>IsKhoaHocXeTap=0</code>
-                (buổi lịch có ngày; <code>=1</code> chỉ dùng cho dòng gán GV/xe vào khóa, không ngày).
+                (buổi lịch có ngày), đồng thời bổ sung dòng <strong>gán khóa</strong>
+                <code>Is=1</code> (không ngày): mỗi GV một dòng, mỗi biển số xe một dòng.
                 Các khóa không có trong file không bị đụng tới.
             </div>
             <div class="alert alert-warning mb-0">

@@ -209,6 +209,7 @@ final class CayChucNang
                             ['khoa' => 'them-thuc-hanh', 'title' => 'Thêm lịch thực hành', 'route' => 'pmgplx.lich.thuc-hanh.create', 'active' => ['pmgplx.lich.thuc-hanh.*']],
                             ['khoa' => 'nhap-file', 'title' => 'Nhập lịch từ file', 'route' => 'pmgplx.lich.nhap-file.create', 'active' => ['pmgplx.lich.nhap-file.*']],
                             ['khoa' => 'nhap-thay-the', 'title' => 'Nhập lịch thay thế', 'route' => 'pmgplx.lich.nhap-thay-the.create', 'active' => ['pmgplx.lich.nhap-thay-the.*']],
+                            ['khoa' => 'gan-gv-xe', 'title' => 'Gán giáo viên / xe vào khóa', 'route' => 'pmgplx.lich.gan-gv-xe', 'active' => ['pmgplx.lich.gan-gv-xe*']],
                         ],
                     ],
                 ],

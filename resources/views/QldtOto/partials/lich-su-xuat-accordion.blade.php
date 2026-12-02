@@ -22,10 +22,14 @@
                             <th style="width:3.5rem;">Loại</th>
                             <th>Tên file</th>
                             <th style="width:7rem;">Người xuất</th>
+                            <th style="width:5.5rem;"></th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($items as $row)
+                            @php
+                                $urlMoLai = \App\Support\QldtOto\LichSuXuatMoLai::urlMoLai($row);
+                            @endphp
                             <tr>
                                 <td class="text-nowrap small">{{ $row->ThoiGianXuat?->format('d/m/Y H:i') }}</td>
                                 <td class="text-nowrap small">{{ $row->NgayVanBan?->format('d/m/Y') ?? '—' }}</td>
@@ -39,6 +43,13 @@
                                     @endif
                                 </td>
                                 <td class="small">{{ $row->nguoiXuat?->Ten ?? '—' }}</td>
+                                <td class="small text-nowrap">
+                                    @if ($urlMoLai)
+                                        <a href="{{ $urlMoLai }}" class="btn btn-link btn-sm p-0">Xem lại</a>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

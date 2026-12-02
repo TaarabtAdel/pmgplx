@@ -10,6 +10,7 @@ use App\Support\QldtOto\BaoCaoDangKyKhoaHoc;
 use App\Support\QldtOto\BienBanPhanCongToChamDocx;
 use App\Support\QldtOto\DanhSachHocSinhLaiXeHocVien;
 use App\Support\QldtOto\KemQdToChucKtmDanhSachHocVienExcelExporter;
+use App\Support\QldtOto\LichSuXuatMoLai;
 use App\Support\QldtOto\QuyetDinhHocVienForm;
 use App\Support\QldtOto\QuyetDinhToChucKiemTraKetThucMonDocx;
 use Carbon\Carbon;
@@ -35,6 +36,15 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
 
         $form = null;
         $dsKhoaHv = [];
+        $thamSoLichSu = LichSuXuatMoLai::thamSoTuRequest($request);
+        if ($khoas === [] && $thamSoLichSu !== []) {
+            $maTuLs = LichSuXuatMoLai::maKhTuThamSoVaDong($thamSoLichSu);
+            if ($maTuLs !== []) {
+                $khoas = BaoCaoDangKyKhoaHoc::khoaTuMaRaw($maTuLs);
+                $maKhChon = array_map(static fn (KhoaHoc $k) => (string) $k->MaKH, $khoas);
+            }
+        }
+
         if ($khoas !== []) {
             $gop = BaoCaoDangKyKhoaHoc::hopNhatNhieuKhoa($khoas);
             foreach ($khoas as $khoa) {
@@ -67,6 +77,7 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
                     BienBanPhanCongToChamDocx::NHIEM_VU_MAC_DINH
                 ),
             ];
+            $form = LichSuXuatMoLai::tronForm($form, $thamSoLichSu);
         }
 
         return view('QldtOto.quyet-dinh-to-chuc-ktm-bb-phan-cong', [
@@ -76,6 +87,7 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
             'maKhChon' => $maKhChon,
             'form' => $form,
             'dsKhoaHv' => $dsKhoaHv,
+            'chonTuLichSu' => is_array($thamSoLichSu['chon'] ?? null) ? $thamSoLichSu['chon'] : null,
             'giaoVien' => $form === null ? [] : self::giaoVienGoiY(),
             'xungOptions' => BienBanPhanCongToChamDocx::XUNG,
         ]);
@@ -84,7 +96,8 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
     public function exportQuyetDinh(Request $request): BinaryFileResponse|RedirectResponse
     {
         $data = $this->validateChung($request);
-        $qd = $this->payloadQuyetDinh($data);
+        $khoas = BaoCaoDangKyKhoaHoc::khoaTuMaRaw($data['ma_kh']);
+        $qd = $this->payloadQuyetDinh($data, $khoas, $this->chonTuRequest($request));
         $tmp = storage_path('app/tmp/qd-to-chuc-ktm-'.uniqid('', true).'.docx');
         try {
             QuyetDinhToChucKiemTraKetThucMonDocx::generate($qd, $tmp);
@@ -109,19 +122,62 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
         return $this->download($tmp, 'bien-ban-phan-cong-to-cham-'.$this->safeMa($data['ma_kh']).'.docx');
     }
 
-    public function exportCaHai(Request $request): BinaryFileResponse|RedirectResponse
-    {
+    public function exportCaHai(
+        Request $request,
+        KemQdToChucKtmDanhSachHocVienExcelExporter $exporter,
+    ): BinaryFileResponse|RedirectResponse {
         $data = $this->validateChung($request);
+        $chonData = $request->validate([
+            'chon' => ['required', 'array', 'min:1'],
+            'chon.*' => ['array'],
+            'chon.*.*' => ['string', 'max:50'],
+        ], [
+            'chon.required' => 'Chọn ít nhất một học viên trong danh sách.',
+        ]);
+        $data['chon'] = $chonData['chon'];
+
+        $khoas = BaoCaoDangKyKhoaHoc::khoaTuMaRaw($data['ma_kh']);
+        if ($khoas === []) {
+            return back()->withErrors(['ma_kh' => 'Chưa chọn khoá hợp lệ.'])->withInput();
+        }
+
+        $chon = [];
+        foreach ($data['chon'] as $ma => $ids) {
+            $chon[trim((string) $ma)] = array_values(array_filter(array_map(
+                static fn ($v) => trim((string) $v),
+                (array) $ids
+            )));
+        }
+
         $qdPath = storage_path('app/tmp/qd-to-chuc-ktm-'.uniqid('', true).'.docx');
         $bbPath = storage_path('app/tmp/bb-phan-cong-ktm-'.uniqid('', true).'.docx');
-        $zipPath = storage_path('app/tmp/qd-bb-ktm-'.uniqid('', true).'.zip');
+        $xlsxPath = storage_path('app/tmp/kem-qd-ktm-ds-hv-'.uniqid('', true).'.xlsx');
+        $zipPath = storage_path('app/tmp/qd-bb-ds-ktm-'.uniqid('', true).'.zip');
 
         try {
-            QuyetDinhToChucKiemTraKetThucMonDocx::generate($this->payloadQuyetDinh($data), $qdPath);
+            $hocVien = KemQdToChucKtmDanhSachHocVienExcelExporter::gopHocVienDaChon($khoas, $chon);
+            if ($hocVien === []) {
+                return back()->withErrors(['chon' => 'Không còn học viên sau khi loại trừ.'])->withInput();
+            }
+
+            $ngay = Carbon::parse($data['ngay_quyet_dinh']);
+            $meta = [
+                'tieu_de' => KemQdToChucKtmDanhSachHocVienExcelExporter::tieuDeTuForm($data['hang'], $data['khoa_so']),
+                'dong_quyet_dinh' => KemQdToChucKtmDanhSachHocVienExcelExporter::dongQuyetDinhTuForm(
+                    trim($data['so_qd']),
+                    $ngay,
+                    trim($data['hang']),
+                    trim($data['khoa_so']),
+                ),
+            ];
+
+            QuyetDinhToChucKiemTraKetThucMonDocx::generate($this->payloadQuyetDinh($data, $khoas, $chon), $qdPath);
             BienBanPhanCongToChamDocx::generate($this->payloadBienBan($data), $bbPath);
+            $exporter->generate($meta, $hocVien, $xlsxPath);
         } catch (\Throwable $e) {
             @unlink($qdPath);
             @unlink($bbPath);
+            @unlink($xlsxPath);
 
             return back()->with('error', 'Xuất file thất bại: '.$e->getMessage())->withInput();
         }
@@ -130,17 +186,20 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             @unlink($qdPath);
             @unlink($bbPath);
+            @unlink($xlsxPath);
 
             return back()->with('error', 'Không tạo được file ZIP.')->withInput();
         }
         $safe = $this->safeMa($data['ma_kh']);
         $zip->addFile($qdPath, 'quyet-dinh-to-chuc-ktm-'.$safe.'.docx');
         $zip->addFile($bbPath, 'bien-ban-phan-cong-to-cham-'.$safe.'.docx');
+        $zip->addFile($xlsxPath, 'kem-qd-to-chuc-ktm-danh-sach-hv-'.$safe.'.xlsx');
         $zip->close();
         @unlink($qdPath);
         @unlink($bbPath);
+        @unlink($xlsxPath);
 
-        return $this->download($zipPath, 'qd-bb-ktm-'.$safe.'.zip');
+        return $this->download($zipPath, 'qd-bb-ds-ktm-'.$safe.'.zip');
     }
 
     public function exportDanhSachHocVien(
@@ -152,7 +211,7 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
             'so_qd' => ['required', 'regex:/^\d+$/', 'max:10'],
             'ngay_quyet_dinh' => ['required', 'date'],
             'hang' => ['required', 'string', 'max:120'],
-            'khoa_so' => ['required', 'string', 'max:40'],
+            'khoa_so' => ['nullable', 'string', 'max:40'],
             'chon' => ['required', 'array', 'min:1'],
             'chon.*' => ['array'],
             'chon.*.*' => ['string', 'max:50'],
@@ -165,6 +224,7 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
         if ($khoas === []) {
             return back()->withErrors(['ma_kh' => 'Chưa chọn khoá hợp lệ.'])->withInput();
         }
+        $data['khoa_so'] = $this->khoaSoTuMaKh((string) $data['ma_kh'], (string) ($data['khoa_so'] ?? ''));
 
         $ngay = Carbon::parse($data['ngay_quyet_dinh']);
         $meta = [
@@ -208,7 +268,7 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
             'ngay_quyet_dinh' => ['required', 'date'],
             'ngay_lap' => ['required', 'date'],
             'hang' => ['required', 'string', 'max:120'],
-            'khoa_so' => ['required', 'string', 'max:40'],
+            'khoa_so' => ['nullable', 'string', 'max:40'],
             'so_hv' => ['required', 'integer', 'min:1'],
             'ghi_thi_lai' => ['nullable', 'string', 'max:300'],
             'gio_1' => ['required', 'string', 'max:20'],
@@ -241,8 +301,29 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
 
         $data['co_lan_2'] = ! empty($data['co_lan_2']);
         $data['ghi_thi_lai'] = trim((string) ($data['ghi_thi_lai'] ?? ''));
+        $data['khoa_so'] = $this->khoaSoTuMaKh((string) $data['ma_kh'], (string) ($data['khoa_so'] ?? ''));
 
         return $data;
+    }
+
+    private function khoaSoTuMaKh(string $maKhRaw, string $fallback = ''): string
+    {
+        $khoas = BaoCaoDangKyKhoaHoc::khoaTuMaRaw($maKhRaw);
+        if ($khoas !== []) {
+            $so = trim((string) (BaoCaoDangKyKhoaHoc::hopNhatNhieuKhoa($khoas)['khoa_so'] ?? ''));
+            if ($so !== '') {
+                return $so;
+            }
+        }
+
+        $fallback = trim($fallback);
+        if ($fallback === '') {
+            throw ValidationException::withMessages([
+                'ma_kh' => 'Không suy ra được số khóa từ mã khóa đã chọn.',
+            ]);
+        }
+
+        return $fallback;
     }
 
     /**
@@ -271,16 +352,39 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
         return $nhiemVu;
     }
 
-    /** @param  array<string, mixed>  $data */
-    private function payloadQuyetDinh(array $data): array
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<\App\Models\PMGPLX\KhoaHoc>  $khoas
+     * @param  array<string, list<string>>|null  $chon
+     * @return array<string, mixed>
+     */
+    private function payloadQuyetDinh(array $data, array $khoas = [], ?array $chon = null): array
     {
+        $soHvTheoMa = null;
+        if (is_array($chon) && $chon !== []) {
+            $soHvTheoMa = [];
+            foreach ($chon as $ma => $ids) {
+                $soHvTheoMa[trim((string) $ma)] = count(array_filter((array) $ids, static fn ($v) => trim((string) $v) !== ''));
+            }
+        }
+
+        $hang = trim((string) $data['hang']);
+        $ghi = (string) ($data['ghi_thi_lai'] ?? '');
+
         return [
             'so_qd' => trim($data['so_qd']),
             'ngay_quyet_dinh' => $data['ngay_quyet_dinh'],
             'so_hv' => $data['so_hv'],
-            'hang' => trim($data['hang']),
+            'hang' => $hang,
             'khoa_so' => trim($data['khoa_so']),
-            'ghi_thi_lai' => $data['ghi_thi_lai'],
+            'ghi_thi_lai' => $ghi,
+            'mo_ta_tieu_de' => QuyetDinhToChucKiemTraKetThucMonDocx::moTaTieuDe($khoas, $hang, $ghi),
+            'mo_ta_dieu_1' => QuyetDinhToChucKiemTraKetThucMonDocx::moTaDieu1(
+                $khoas,
+                (int) $data['so_hv'],
+                $soHvTheoMa,
+                $hang
+            ),
             'gio_1' => trim($data['gio_1']),
             'ngay_1' => $data['ngay_1'],
             'co_lan_2' => $data['co_lan_2'],
@@ -289,6 +393,24 @@ class QuyetDinhToChucKiemTraBbPhanCongController extends Controller
             'dia_diem' => trim($data['dia_diem']),
             'giam_doc' => trim($data['giam_doc']),
         ];
+    }
+
+    /** @return array<string, list<string>>|null */
+    private function chonTuRequest(Request $request): ?array
+    {
+        $raw = $request->input('chon');
+        if (! is_array($raw) || $raw === []) {
+            return null;
+        }
+        $chon = [];
+        foreach ($raw as $ma => $ids) {
+            $chon[trim((string) $ma)] = array_values(array_filter(array_map(
+                static fn ($v) => trim((string) $v),
+                (array) $ids
+            )));
+        }
+
+        return $chon;
     }
 
     /** @param  array<string, mixed>  $data */

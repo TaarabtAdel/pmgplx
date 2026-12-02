@@ -486,5 +486,9 @@
         });
     </script>
     @stack('scripts')
+    @isset($qldtOtoFormTuLichSu)
+        @include('QldtOto.partials.lich-su-mo-lai-script')
+    @endisset
 </body>
 </html>
+

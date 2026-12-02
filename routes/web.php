@@ -46,6 +46,7 @@ use App\Http\Controllers\PMGPLX\DanhSachLichXeTapController;
 use App\Http\Controllers\PMGPLX\DanhSachXeController;
 use App\Http\Controllers\PMGPLX\NhapHocVienTuFileController;
 use App\Http\Controllers\PMGPLX\NhapLichThayTheTuFileController;
+use App\Http\Controllers\PMGPLX\GanGiaoVienXeKhoaController;
 use App\Http\Controllers\PMGPLX\NhapLichTuFileController;
 use App\Http\Controllers\PMGPLX\TaoLichDayLyThuyetController;
 use App\Http\Controllers\PMGPLX\TaoLichTapHangLoatController;
@@ -130,6 +131,11 @@ Route::prefix('pmgplx')->name('pmgplx.')->group(function () {
         ->name('lich.nhap-file.confirm');
     Route::get('/lich/nhap-tu-file/huy', [NhapLichTuFileController::class, 'cancel'])
         ->name('lich.nhap-file.cancel');
+
+    Route::get('/lich/gan-gv-xe', [GanGiaoVienXeKhoaController::class, 'index'])
+        ->name('lich.gan-gv-xe');
+    Route::post('/lich/gan-gv-xe', [GanGiaoVienXeKhoaController::class, 'store'])
+        ->name('lich.gan-gv-xe.store');
 
     Route::get('/lich/nhap-thay-the', [NhapLichThayTheTuFileController::class, 'create'])
         ->name('lich.nhap-thay-the.create');

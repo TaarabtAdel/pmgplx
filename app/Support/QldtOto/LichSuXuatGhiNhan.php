@@ -216,7 +216,10 @@ final class LichSuXuatGhiNhan
             'quyet-dinh' => 'Xuất Quyết định',
             'bien-ban' => 'Xuất Biên bản',
             'danh-sach' => 'Xuất Danh sách',
-            'ca-hai' => 'Xuất cả hai (ZIP)',
+            'danh-sach-hoc-vien' => 'Xuất danh sách HV',
+            'ca-hai' => str_contains($tenRoute, 'quyet-dinh-to-chuc-ktm-bb')
+                ? 'Xuất cả 3 (ZIP)'
+                : 'Xuất cả hai (ZIP)',
             default => 'Xuất file',
         };
     }

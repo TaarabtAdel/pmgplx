@@ -82,10 +82,7 @@
                             <label for="hang">Hạng <span class="text-danger">*</span></label>
                             <input type="text" class="form-control form-control-sm" id="hang" name="hang" value="{{ $v('hang') }}" maxlength="120" required>
                         </div>
-                        <div class="form-group col-md-2">
-                            <label for="khoa_so">Khóa (số) <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control form-control-sm" id="khoa_so" name="khoa_so" value="{{ $v('khoa_so') }}" maxlength="40" required>
-                        </div>
+                        <input type="hidden" name="khoa_so" value="{{ $v('khoa_so') }}">
                     </div>
                     <div class="form-group">
                         <label for="ghi_thi_lai">Ghi chú học viên thi lại (Điều 1, sau khóa — để trống nếu không dùng)</label>
@@ -157,7 +154,7 @@
                         @endforeach
                     </datalist>
 
-                    @php $chonCu = old('chon'); @endphp
+                    @php $chonCu = old('chon', $chonTuLichSu ?? null); @endphp
                     <hr class="my-3">
                     <h6 class="font-weight-bold">Danh sách học viên kèm Excel</h6>
                     <p class="text-muted small mb-2">Một file Excel, một sheet — gộp các khoá theo thứ tự hiển thị (cùng thứ tự PMGPLX trong từng khoá). <strong>Bỏ chọn</strong> để loại trừ — chỉ học viên còn tích mới vào file. Cần <strong>ít nhất một học viên</strong> được chọn <span class="text-danger">*</span>.</p>
@@ -229,7 +226,7 @@
                         <button type="submit" class="btn btn-sm btn-outline-success mr-2 mb-2"
                                 formaction="{{ route('qldtoto.quyet-dinh-to-chuc-ktm-bb.export-danh-sach-hoc-vien') }}">Xuất danh sách HV (Excel)</button>
                         <button type="submit" class="btn btn-sm btn-navy mb-2"
-                                formaction="{{ route('qldtoto.quyet-dinh-to-chuc-ktm-bb.export-ca-hai') }}">Xuất cả hai (ZIP)</button>
+                                formaction="{{ route('qldtoto.quyet-dinh-to-chuc-ktm-bb.export-ca-hai') }}">Xuất cả 3 (ZIP)</button>
                     </div>
                 </form>
             @endif

@@ -624,6 +624,7 @@ class NhapLichTuFileController extends Controller
         $wipedXe = 0;
         $skippedGv = 0;
         $skippedXe = 0;
+        $gan = ['gv' => 0, 'xe' => 0];
         $now = Carbon::now();
         $replaceMaKh = $payload['meta']['replace_ma_kh'] ?? $this->maKhoaHocInImport($gvRows, $xeRows);
 
@@ -773,6 +774,8 @@ class NhapLichTuFileController extends Controller
                 $savedXe++;
             }
 
+            $gan = $this->ensureGanKhoaTuLichImport($gvRows, $xeRows, $now);
+
             DB::commit();
         } catch (Throwable $e) {
             DB::rollBack();
@@ -820,6 +823,9 @@ class NhapLichTuFileController extends Controller
             }
             $msg .= ': GV '.number_format($wipedGv).', xe '.number_format($wipedXe).' buổi.';
         }
+        if (($gan['gv'] ?? 0) > 0 || ($gan['xe'] ?? 0) > 0) {
+            $msg .= ' Gán khóa (Is=1): '.($gan['gv'] ?? 0).' GV, '.($gan['xe'] ?? 0).' xe.';
+        }
         $skipParts = [];
         if ($gvSkipPreview + $skippedGv > 0) {
             $skipParts[] = 'GV '.($gvSkipPreview + $skippedGv);
@@ -834,6 +840,128 @@ class NhapLichTuFileController extends Controller
         return redirect()
             ->route($this->nhapRouteName('create'))
             ->with('success', $msg);
+    }
+
+    /**
+     * Sau khi ghi buổi lịch (Is=0): bổ sung dòng gán khóa (Is=1, không ngày).
+     * 1 GV → 1 dòng KhoaHoc_GiaoVien; 1 biển số → 1 dòng KhoaHoc_XeTap. Không xóa gán cũ (vd. GV LT).
+     *
+     * @param  list<array<string, mixed>>  $gvRows
+     * @param  list<array<string, mixed>>  $xeRows
+     * @return array{gv: int, xe: int}
+     */
+    private function ensureGanKhoaTuLichImport(array $gvRows, array $xeRows, Carbon $now): array
+    {
+        $gvByKhoa = [];
+        foreach ($gvRows as $row) {
+            if (($row['_action'] ?? '') === 'skip' || ! empty($row['_skip_reason'])) {
+                continue;
+            }
+            $maKh = trim((string) ($row['MaKH'] ?? ''));
+            $maGv = trim((string) ($row['MaGV'] ?? ''));
+            if ($maKh === '' || $maGv === '') {
+                continue;
+            }
+            $loai = trim((string) ($row['LoaiGV'] ?? 'TH'));
+            if ($loai === '') {
+                $loai = 'TH';
+            }
+            $gvByKhoa[$maKh][$maGv] = [
+                'TenGV' => trim((string) ($row['TenGV'] ?? '')),
+                'LoaiGV' => $loai,
+            ];
+        }
+
+        // Lịch xe cũng mang MaGV — bổ sung nếu thiếu ở lịch GV.
+        $xeByKhoa = [];
+        foreach ($xeRows as $row) {
+            if (($row['_action'] ?? '') === 'skip' || ! empty($row['_skip_reason'])) {
+                continue;
+            }
+            $maKh = trim((string) ($row['MaKH'] ?? ''));
+            $bienSo = LichExcelBienSo::normalize((string) ($row['BienSoXe'] ?? ''));
+            if ($maKh === '' || $bienSo === '') {
+                continue;
+            }
+            $xeByKhoa[$maKh][$bienSo] = true;
+
+            $maGv = trim((string) ($row['MaGV'] ?? ''));
+            if ($maGv !== '' && ! isset($gvByKhoa[$maKh][$maGv])) {
+                $gvByKhoa[$maKh][$maGv] = [
+                    'TenGV' => trim((string) ($row['TenGV'] ?? '')),
+                    'LoaiGV' => 'TH',
+                ];
+            }
+        }
+
+        $addedGv = 0;
+        $addedXe = 0;
+
+        foreach ($gvByKhoa as $maKh => $gvs) {
+            foreach ($gvs as $maGv => $meta) {
+                $exists = KhoaHocGiaoVien::query()
+                    ->where('MaKH', $maKh)
+                    ->where('MaGV', $maGv)
+                    ->where('IsKhoaHocGiaoVien', 1)
+                    ->whereNull('NgayBD')
+                    ->exists();
+                if ($exists) {
+                    continue;
+                }
+
+                KhoaHocGiaoVien::create([
+                    'MaKH' => $maKh,
+                    'MaGV' => $maGv,
+                    'TenGV' => $meta['TenGV'],
+                    'LoaiGV' => $meta['LoaiGV'],
+                    'GhiChu' => '',
+                    'TrangThai' => 1,
+                    'NgayTao' => $now,
+                    'NgaySua' => $now,
+                    'NgayBD' => null,
+                    'NgayKT' => null,
+                    'IsKhoaHocGiaoVien' => 1,
+                    'MaMonHoc' => null,
+                    'TenMonHoc' => null,
+                ]);
+                $addedGv++;
+            }
+        }
+
+        foreach ($xeByKhoa as $maKh => $plates) {
+            foreach (array_keys($plates) as $bienSo) {
+                $exists = KhoaHocXeTap::query()
+                    ->where('MaKH', $maKh)
+                    ->where('IsKhoaHocXeTap', 1)
+                    ->whereNull('NgayBD')
+                    ->where(function ($q) use ($bienSo): void {
+                        $q->where('BienSoXe', $bienSo)
+                            ->orWhereRaw("REPLACE(BienSoXe, ' ', '') = ?", [str_replace(' ', '', $bienSo)]);
+                    })
+                    ->exists();
+                if ($exists) {
+                    continue;
+                }
+
+                KhoaHocXeTap::create([
+                    'MaKH' => $maKh,
+                    'BienSoXe' => $bienSo,
+                    'MaGV' => null,
+                    'TenGV' => null,
+                    'DiaDiem' => '',
+                    'GhiChu' => '',
+                    'TrangThai' => 1,
+                    'NgayBD' => null,
+                    'NgayKT' => null,
+                    'NgayTao' => $now,
+                    'NgaySua' => $now,
+                    'IsKhoaHocXeTap' => 1,
+                ]);
+                $addedXe++;
+            }
+        }
+
+        return ['gv' => $addedGv, 'xe' => $addedXe];
     }
 
     /**
