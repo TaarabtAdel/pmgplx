@@ -38,8 +38,8 @@
                 <div class="card-header">Phòng Đào Tạo</div>
                 <div class="list-group list-group-flush">
                     <div class="list-group-item list-group-item-light small font-weight-bold py-2">Báo cáo</div>
-                    <a href="{{ route('daotao.pdt.bc.luu-luong-dao-tao') }}" class="list-group-item list-group-item-action pl-4">
-                        Báo cáo Lưu lượng đào tạo
+                    <a href="{{ route('daotao.pdt.bc.hoc-vien-theo-dia-phuong') }}" class="list-group-item list-group-item-action pl-4">
+                        Học viên theo địa phương
                     </a>
                     <a href="{{ route('daotao.pdt.bc.thu-tien-hoc-vien') }}" class="list-group-item list-group-item-action pl-4">
                         Quản lý thu tiền học viên
