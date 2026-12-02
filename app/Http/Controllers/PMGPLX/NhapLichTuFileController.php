@@ -898,7 +898,10 @@ class NhapLichTuFileController extends Controller
         $addedXe = 0;
 
         foreach ($gvByKhoa as $maKh => $gvs) {
+            // PHP ép key số (vd. "44007026") thành int — phải ép lại string trước khi so/ghi MaGV varchar.
+            $maKh = (string) $maKh;
             foreach ($gvs as $maGv => $meta) {
+                $maGv = (string) $maGv;
                 $exists = KhoaHocGiaoVien::query()
                     ->where('MaKH', $maKh)
                     ->where('MaGV', $maGv)
@@ -929,7 +932,9 @@ class NhapLichTuFileController extends Controller
         }
 
         foreach ($xeByKhoa as $maKh => $plates) {
+            $maKh = (string) $maKh;
             foreach (array_keys($plates) as $bienSo) {
+                $bienSo = (string) $bienSo;
                 $exists = KhoaHocXeTap::query()
                     ->where('MaKH', $maKh)
                     ->where('IsKhoaHocXeTap', 1)

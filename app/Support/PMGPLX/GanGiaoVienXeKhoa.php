@@ -218,6 +218,7 @@ final class GanGiaoVienXeKhoa
         $maKh = trim($maKh);
         $now = Carbon::now();
 
+        // Giữ MaGV dạng string (tránh PHP ép "44007026" → int khi dùng làm key / binding SQL).
         $maGvChon = array_values(array_unique(array_filter(array_map(
             static fn ($v) => trim((string) $v),
             $maGvChon
@@ -226,6 +227,14 @@ final class GanGiaoVienXeKhoa
             static fn ($v) => LichExcelBienSo::normalize((string) $v),
             $bienSoChon
         ))));
+        $loaiGvTheoMa = array_combine(
+            array_map('strval', array_keys($loaiGvTheoMa)),
+            array_values($loaiGvTheoMa)
+        ) ?: [];
+        $tenGvTheoMa = array_combine(
+            array_map('strval', array_keys($tenGvTheoMa)),
+            array_values($tenGvTheoMa)
+        ) ?: [];
 
         return DB::connection((new KhoaHocGiaoVien)->getConnectionName())->transaction(function () use (
             $maKh,
@@ -241,7 +250,7 @@ final class GanGiaoVienXeKhoa
             $xeXoa = 0;
 
             $ganGvHienTai = KhoaHocGiaoVien::query()
-                ->where('MaKH', $maKh)
+                ->where('MaKH', (string) $maKh)
                 ->where('IsKhoaHocGiaoVien', 1)
                 ->whereNull('NgayBD')
                 ->get();
@@ -256,6 +265,7 @@ final class GanGiaoVienXeKhoa
             }
 
             foreach ($maGvChon as $maGv) {
+                $maGv = (string) $maGv;
                 if (isset($ganGvMa[$maGv])) {
                     continue;
                 }
@@ -270,7 +280,7 @@ final class GanGiaoVienXeKhoa
                 }
 
                 KhoaHocGiaoVien::create([
-                    'MaKH' => $maKh,
+                    'MaKH' => (string) $maKh,
                     'MaGV' => $maGv,
                     'TenGV' => $ten,
                     'LoaiGV' => $loai,
@@ -288,6 +298,7 @@ final class GanGiaoVienXeKhoa
             }
 
             foreach ($ganGvMa as $maGv => $row) {
+                $maGv = (string) $maGv;
                 if (in_array($maGv, $maGvChon, true)) {
                     continue;
                 }

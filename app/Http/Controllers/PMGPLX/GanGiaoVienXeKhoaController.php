@@ -58,13 +58,17 @@ class GanGiaoVienXeKhoaController extends Controller
             return back()->with('error', 'Không tìm thấy khóa học.')->withInput();
         }
 
-        $result = GanGiaoVienXeKhoa::dongBo(
-            $maKh,
-            $data['ma_gv'] ?? [],
-            $data['loai_gv'] ?? [],
-            $data['ten_gv'] ?? [],
-            $data['bien_so'] ?? [],
-        );
+        try {
+            $result = GanGiaoVienXeKhoa::dongBo(
+                $maKh,
+                $data['ma_gv'] ?? [],
+                $data['loai_gv'] ?? [],
+                $data['ten_gv'] ?? [],
+                $data['bien_so'] ?? [],
+            );
+        } catch (\Throwable $e) {
+            return back()->withInput()->with('error', 'Lưu gán thất bại: '.$e->getMessage());
+        }
 
         $parts = [];
         if ($result['gv_them'] > 0) {
