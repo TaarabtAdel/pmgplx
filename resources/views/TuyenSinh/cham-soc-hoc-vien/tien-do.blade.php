@@ -17,11 +17,11 @@
                             <th colspan="{{ count($ttHoSoOptions) + 1 }}" class="text-center">TT hồ sơ</th>
                         </tr>
                         <tr>
-                            <th class="text-center text-muted" title="Chưa chọn">∅</th>
+                            <th class="text-center" style="min-width:5.5rem;">Chưa xử lý</th>
                             @foreach ($ttMoiOptions as $opt)
                                 <th class="text-center" style="min-width:5.5rem;">{{ $opt }}</th>
                             @endforeach
-                            <th class="text-center text-muted" title="Chưa chọn">∅</th>
+                            <th class="text-center" style="min-width:5.5rem;">Chưa xử lý</th>
                             @foreach ($ttHoSoOptions as $opt)
                                 <th class="text-center" style="min-width:5.5rem;">{{ $opt }}</th>
                             @endforeach
@@ -30,7 +30,12 @@
                     <tbody>
                         @forelse ($rows as $row)
                             <tr>
-                                <td><strong>{{ $row['khoa'] }}</strong></td>
+                                <td>
+                                    <strong>{{ $row['khoa'] }}</strong>
+                                    @if (($row['nhan_vien'] ?? []) !== [])
+                                        <span class="text-muted font-weight-normal">({{ implode(', ', $row['nhan_vien']) }})</span>
+                                    @endif
+                                </td>
                                 <td class="text-center">{{ $row['tong'] }}</td>
                                 <td class="text-center">{{ $row['tt_moi']['__empty__'] ?? 0 }}</td>
                                 @foreach ($ttMoiOptions as $opt)

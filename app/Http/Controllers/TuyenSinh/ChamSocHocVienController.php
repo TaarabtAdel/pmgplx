@@ -34,6 +34,7 @@ class ChamSocHocVienController extends Controller
         $khoas = ChamSocHocVienBoTro::danhSachKhoa();
         $aggMoi = $this->demTheoKhoaVaCot('TrangThaiMoiHV');
         $aggHs = $this->demTheoKhoaVaCot('TrangThaiHoSo');
+        $nvTheoKhoa = $this->tenNhanVienTheoKhoa();
 
         $rows = [];
         $tongMoi = array_fill_keys(array_merge(ChamSocHocVien::TRANG_THAI_MOI, ['__empty__']), 0);
@@ -52,7 +53,13 @@ class ChamSocHocVienController extends Controller
                 $tongHs[$key] = ($tongHs[$key] ?? 0) + $v;
             }
             $tongAll += $tong;
-            $rows[] = ['khoa' => $k, 'tt_moi' => $moi, 'tt_hs' => $hs, 'tong' => $tong];
+            $rows[] = [
+                'khoa' => $k,
+                'nhan_vien' => $nvTheoKhoa[$k] ?? [],
+                'tt_moi' => $moi,
+                'tt_hs' => $hs,
+                'tong' => $tong,
+            ];
         }
 
         return view('TuyenSinh.cham-soc-hoc-vien.tien-do', [
@@ -628,6 +635,46 @@ class ChamSocHocVienController extends Controller
         $khoa = trim((string) ($row->Khoa ?? ''));
 
         return $khoa !== '' && in_array($khoa, $khoas, true);
+    }
+
+    /**
+     * @return array<string, list<string>> Khoa => danh sách tên NV được phân công
+     */
+    private function tenNhanVienTheoKhoa(): array
+    {
+        if (! ChamSocHocVienBoTro::bangPhanCongSanSang()) {
+            return [];
+        }
+
+        $rows = ChamSocPhanCongKhoa::query()
+            ->orderBy('Khoa')
+            ->get(['NguoiDungId', 'Khoa']);
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        $tenTheoId = NguoiDung::query()
+            ->whereIn('Id', $rows->pluck('NguoiDungId')->unique()->values()->all())
+            ->pluck('Ten', 'Id')
+            ->map(fn ($t) => trim((string) $t));
+
+        $out = [];
+        foreach ($rows as $r) {
+            $khoa = trim((string) $r->Khoa);
+            if ($khoa === '') {
+                continue;
+            }
+            $ten = trim((string) ($tenTheoId[(int) $r->NguoiDungId] ?? ''));
+            if ($ten === '') {
+                $ten = '#'.(int) $r->NguoiDungId;
+            }
+            $out[$khoa] ??= [];
+            if (! in_array($ten, $out[$khoa], true)) {
+                $out[$khoa][] = $ten;
+            }
+        }
+
+        return $out;
     }
 
     /**
