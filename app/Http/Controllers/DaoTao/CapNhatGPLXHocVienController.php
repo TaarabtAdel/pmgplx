@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class CapNhatGPLXHocVienController extends Controller
 {
-    private const SO_DONG_TRANG = [20, 50, 100, 200];
+    private const SO_DONG_TRANG = [20, 50, 100, 200, 300, 400, 500];
 
     public function index(Request $request): View
     {
@@ -78,8 +78,8 @@ class CapNhatGPLXHocVienController extends Controller
         $dvhcMap = DmDvhcTenDayDu::mapForHocVien($hocVienExport);
 
         $moTa = [];
-        if ($filters['ma_kh'] !== '') {
-            $moTa[] = 'Khoá '.$filters['ma_kh'];
+        if ($filters['ma_khs'] !== []) {
+            $moTa[] = 'Khoá '.implode(', ', $filters['ma_khs']);
         }
         if ($filters['tu_khoa'] !== '') {
             $moTa[] = 'Từ khoá "'.$filters['tu_khoa'].'"';
@@ -93,25 +93,42 @@ class CapNhatGPLXHocVienController extends Controller
             $moTa[] = 'Kết quả: Không đạt';
         }
 
-        $tenFile = 'cap-nhat-gplx-hoc-vien'
-            .($filters['ma_kh'] !== '' ? '-'.(preg_replace('/[^A-Za-z0-9_-]+/', '-', $filters['ma_kh']) ?: 'khoa') : '')
-            .'-'.now()->format('Ymd-His').'.xlsx';
+        $suffixKhoa = '';
+        if (count($filters['ma_khs']) === 1) {
+            $suffixKhoa = '-'.(preg_replace('/[^A-Za-z0-9_-]+/', '-', $filters['ma_khs'][0]) ?: 'khoa');
+        } elseif (count($filters['ma_khs']) > 1) {
+            $suffixKhoa = '-'.count($filters['ma_khs']).'khoa';
+        }
+        $tenFile = 'cap-nhat-gplx-hoc-vien'.$suffixKhoa.'-'.now()->format('Ymd-His').'.xlsx';
 
         return CapNhatGPLXHocVienExcelExporter::download($rows, $hocVienExport, $moTa, $tenFile, $dvhcMap);
     }
 
-    /** @return array{tu_khoa: string, ma_kh: string, cap_nhat: string, ket_qua: string, per_page: int} */
+    /**
+     * @return array{tu_khoa: string, ma_khs: list<string>, cap_nhat: string, ket_qua: string, per_page: int}
+     */
     private static function boLoc(Request $request): array
     {
-        $perPage = (int) $request->input('per_page', 50);
+        $perPage = (int) $request->input('per_page', 100);
         $ketQua = (string) $request->input('ket_qua', '');
+        $rawKh = $request->input('ma_kh', []);
+        if (is_string($rawKh)) {
+            $rawKh = $rawKh !== '' ? [$rawKh] : [];
+        }
+        if (! is_array($rawKh)) {
+            $rawKh = [];
+        }
+        $maKhs = array_values(array_unique(array_filter(
+            array_map(static fn ($v) => trim((string) $v), $rawKh),
+            static fn (string $v): bool => $v !== ''
+        )));
 
         return [
             'tu_khoa' => trim((string) $request->input('tu_khoa', '')),
-            'ma_kh' => trim((string) $request->input('ma_kh', '')),
+            'ma_khs' => $maKhs,
             'cap_nhat' => (string) $request->input('cap_nhat', ''),
             'ket_qua' => in_array($ketQua, ['dat', 'khong_dat'], true) ? $ketQua : '',
-            'per_page' => in_array($perPage, self::SO_DONG_TRANG, true) ? $perPage : 50,
+            'per_page' => in_array($perPage, self::SO_DONG_TRANG, true) ? $perPage : 100,
         ];
     }
 
@@ -179,7 +196,7 @@ class CapNhatGPLXHocVienController extends Controller
 
         return redirect()
             ->route('daotao.pdt.bc.cap-nhat-gplx', array_filter([
-                'ma_kh' => $redirectMaKh,
+                'ma_kh' => $redirectMaKh !== '' ? [$redirectMaKh] : null,
             ]))
             ->with('success', 'Đã thêm '.count($moi).' học viên vào danh sách cập nhật GPLX'
                 .($daCo->count() ? ' (bỏ qua '.$daCo->count().' học viên đã có)' : '').'.');
@@ -295,8 +312,8 @@ class CapNhatGPLXHocVienController extends Controller
     private function locDanhSach(array $filters): Builder
     {
         $q = CapNhatGPLXHocVien::query();
-        if ($filters['ma_kh'] !== '') {
-            $q->where('MaKhoaHoc', $filters['ma_kh']);
+        if ($filters['ma_khs'] !== []) {
+            $q->whereIn('MaKhoaHoc', $filters['ma_khs']);
         }
         if (in_array($filters['cap_nhat'], ['0', '1'], true)) {
             $q->where('DaCapNhatGPLX', $filters['cap_nhat'] === '1');

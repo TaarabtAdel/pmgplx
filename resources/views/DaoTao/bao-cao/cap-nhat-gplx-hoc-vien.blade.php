@@ -54,7 +54,13 @@
         <div class="card-body">
             <p class="small text-muted mb-3">Danh sách lưu trên MANHLINH. Không ghi / sửa dữ liệu bên <code>GPLX_BAN_MOI</code>.</p>
             <form method="GET" action="{{ route('daotao.pdt.bc.cap-nhat-gplx') }}" class="form-row align-items-end">
-                @foreach (array_filter(['tu_khoa' => $filters['tu_khoa'], 'ma_kh' => $filters['ma_kh'], 'cap_nhat' => $filters['cap_nhat']]) as $k => $v)
+                @if ($filters['tu_khoa'] !== '')
+                    <input type="hidden" name="tu_khoa" value="{{ $filters['tu_khoa'] }}">
+                @endif
+                @foreach ($filters['ma_khs'] as $maKhLoc)
+                    <input type="hidden" name="ma_kh[]" value="{{ $maKhLoc }}">
+                @endforeach
+                @foreach (array_filter(['cap_nhat' => $filters['cap_nhat'], 'ket_qua' => $filters['ket_qua'] ?? '']) as $k => $v)
                     <input type="hidden" name="{{ $k }}" value="{{ $v }}">
                 @endforeach
                 <div class="form-group col-md-5 mb-0">
@@ -152,41 +158,44 @@
     <div class="card card-panel">
         <div class="card-header">Tìm kiếm</div>
         <div class="card-body">
-            <form method="GET" action="{{ route('daotao.pdt.bc.cap-nhat-gplx') }}" class="form-row align-items-end">
-                <div class="form-group col-md-3 mb-0">
-                    <label>Mã ĐK|Họ tên|CMT|Số hồ sơ|Số GPLX</label>
-                    <input type="text" class="form-control form-control-sm" name="tu_khoa" value="{{ $filters['tu_khoa'] }}" placeholder="Nhập từ khoá">
+            <form method="GET" action="{{ route('daotao.pdt.bc.cap-nhat-gplx') }}">
+                <div class="form-row align-items-end">
+                    <div class="form-group col-md-4 mb-2">
+                        <label>Mã ĐK|Họ tên|CMT|Số hồ sơ|Số GPLX</label>
+                        <input type="text" class="form-control form-control-sm" name="tu_khoa" value="{{ $filters['tu_khoa'] }}" placeholder="Nhập từ khoá">
+                    </div>
+                    <div class="form-group col-md-2 mb-2">
+                        <label>Cập nhật GPLX</label>
+                        <select name="cap_nhat" class="form-control form-control-sm">
+                            <option value="">—Tất cả—</option>
+                            <option value="1" @selected($filters['cap_nhat'] === '1')>Đã cập nhật</option>
+                            <option value="0" @selected($filters['cap_nhat'] === '0')>Chưa cập nhật</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-md-2 mb-2">
+                        <label>Kết quả</label>
+                        <select name="ket_qua" class="form-control form-control-sm">
+                            <option value="">—Tất cả—</option>
+                            <option value="dat" @selected(($filters['ket_qua'] ?? '') === 'dat')>Đạt</option>
+                            <option value="khong_dat" @selected(($filters['ket_qua'] ?? '') === 'khong_dat')>Không đạt</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-md-2 mb-2">
+                        <button type="submit" class="btn btn-sm btn-primary btn-block">Tìm kiếm</button>
+                        <a href="{{ route('daotao.pdt.bc.cap-nhat-gplx') }}" class="btn btn-sm btn-outline-secondary btn-block mt-1" title="Làm mới">↻</a>
+                    </div>
                 </div>
-                <div class="form-group col-md-3 mb-0">
-                    <label for="loc_ma_kh">Khoá</label>
-                    <select name="ma_kh" id="loc_ma_kh" class="form-control form-control-sm">
-                        <option value=""></option>
-                        @foreach ($khoaTrongDanhSach as $kh)
-                            <option value="{{ $kh->MaKH }}" @selected($filters['ma_kh'] === (string) $kh->MaKH)>
-                                {{ $kh->TenKH ? $kh->TenKH.' ('.$kh->MaKH.')' : $kh->MaKH }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="form-group col-md-2 mb-0">
-                    <label>Cập nhật GPLX</label>
-                    <select name="cap_nhat" class="form-control form-control-sm">
-                        <option value="">—Tất cả—</option>
-                        <option value="1" @selected($filters['cap_nhat'] === '1')>Đã cập nhật</option>
-                        <option value="0" @selected($filters['cap_nhat'] === '0')>Chưa cập nhật</option>
-                    </select>
-                </div>
-                <div class="form-group col-md-2 mb-0">
-                    <label>Kết quả</label>
-                    <select name="ket_qua" class="form-control form-control-sm">
-                        <option value="">—Tất cả—</option>
-                        <option value="dat" @selected(($filters['ket_qua'] ?? '') === 'dat')>Đạt</option>
-                        <option value="khong_dat" @selected(($filters['ket_qua'] ?? '') === 'khong_dat')>Không đạt</option>
-                    </select>
-                </div>
-                <div class="form-group col-md-2 mb-0">
-                    <button type="submit" class="btn btn-sm btn-primary btn-block">Tìm kiếm</button>
-                    <a href="{{ route('daotao.pdt.bc.cap-nhat-gplx') }}" class="btn btn-sm btn-outline-secondary btn-block mt-1" title="Làm mới">↻</a>
+                <div class="form-row">
+                    <div class="form-group col-md-12 mb-0">
+                        <label for="loc_ma_kh">Khoá <span class="text-muted font-weight-normal">(chọn nhiều)</span></label>
+                        <select name="ma_kh[]" id="loc_ma_kh" class="form-control form-control-sm" multiple>
+                            @foreach ($khoaTrongDanhSach as $kh)
+                                <option value="{{ $kh->MaKH }}" @selected(in_array((string) $kh->MaKH, $filters['ma_khs'], true))>
+                                    {{ $kh->TenKH ? $kh->TenKH.' ('.$kh->MaKH.')' : $kh->MaKH }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
             </form>
         </div>
@@ -207,7 +216,15 @@
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-danger mr-2 mb-2 btn-hang-loat" data-hanh-dong="xoa">✕ Xoá khỏi danh sách</button>
                 <span class="small text-muted mb-2 mr-auto">Đã chọn <strong id="so-tick">0</strong></span>
-                <a href="{{ route('daotao.pdt.bc.cap-nhat-gplx.export', array_filter(request()->only(['tu_khoa', 'ma_kh', 'cap_nhat', 'ket_qua']), fn ($v) => $v !== null && $v !== '')) }}"
+                @php
+                    $exportQuery = array_filter([
+                        'tu_khoa' => $filters['tu_khoa'],
+                        'ma_kh' => $filters['ma_khs'],
+                        'cap_nhat' => $filters['cap_nhat'],
+                        'ket_qua' => $filters['ket_qua'] ?? '',
+                    ], fn ($v) => $v !== null && $v !== '' && $v !== []);
+                @endphp
+                <a href="{{ route('daotao.pdt.bc.cap-nhat-gplx.export', $exportQuery) }}"
                    class="btn btn-sm btn-outline-success mr-3 mb-2"
                    title="Xuất toàn bộ {{ number_format($items->total()) }} học viên theo bộ lọc hiện tại (không phân trang)">⬇ Xuất Excel ({{ number_format($items->total()) }})</a>
 
@@ -215,11 +232,17 @@
                     <span class="mr-3">Tổng số bản ghi: <strong>{{ number_format($items->total()) }}</strong></span>
                     <form method="GET" action="{{ route('daotao.pdt.bc.cap-nhat-gplx') }}" class="form-inline mr-3">
                         @foreach (request()->except(['per_page', 'page']) as $key => $value)
-                            <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                            @if (is_array($value))
+                                @foreach ($value as $v)
+                                    <input type="hidden" name="{{ $key }}[]" value="{{ $v }}">
+                                @endforeach
+                            @else
+                                <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                            @endif
                         @endforeach
                         <label class="mr-2 mb-0">Số bản ghi/trang</label>
                         <select name="per_page" class="form-control form-control-sm" onchange="this.form.submit()">
-                            @foreach ([20, 50, 100, 200] as $n)
+                            @foreach ([20, 50, 100, 200, 300, 400, 500] as $n)
                                 <option value="{{ $n }}" @selected((int) $filters['per_page'] === $n)>{{ $n }}</option>
                             @endforeach
                         </select>
@@ -320,7 +343,7 @@
                         @empty
                             <tr>
                                 <td colspan="13" class="text-center py-4">
-                                    @if (collect($filters)->except('per_page')->filter(fn ($v) => $v !== '')->isNotEmpty())
+                                    @if (collect($filters)->except('per_page')->filter(fn ($v) => is_array($v) ? $v !== [] : $v !== '')->isNotEmpty())
                                         Không có học viên khớp bộ lọc.
                                     @else
                                         Chưa có học viên. Chọn khoá ở phần trên để thêm.
@@ -399,15 +422,25 @@
 @push('scripts')
 <script>
     (function () {
-        ['#them_kh', '#loc_ma_kh'].forEach(function (id) {
-            $(id).select2({
-                theme: 'bootstrap4',
-                placeholder: id === '#them_kh' ? 'Tìm khoá học...' : '—Tất cả—',
-                allowClear: true,
-                width: '100%',
-                dropdownParent: $(id).closest('.form-group'),
-                language: { noResults: function () { return 'Không tìm thấy khoá học'; } },
-            });
+        $('#them_kh').select2({
+            theme: 'bootstrap4',
+            placeholder: 'Tìm khoá học...',
+            allowClear: true,
+            width: '100%',
+            dropdownParent: $('#them_kh').closest('.form-group'),
+            language: { noResults: function () { return 'Không tìm thấy khoá học'; } },
+        });
+        $('#loc_ma_kh').select2({
+            theme: 'default',
+            placeholder: 'Chọn một hoặc nhiều khoá...',
+            allowClear: true,
+            width: '100%',
+            closeOnSelect: false,
+            dropdownParent: $('#loc_ma_kh').closest('.form-group'),
+            language: {
+                noResults: function () { return 'Không tìm thấy khoá học'; },
+                removeAllItems: function () { return 'Xóa tất cả'; },
+            },
         });
 
         $('#tim_hv_them').select2({
