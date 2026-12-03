@@ -2254,7 +2254,9 @@ class NhapLichTuFileController extends Controller
 
         if (is_int($value) || is_float($value)) {
             $serial = (float) $value;
-            if ($serial >= 1 && $serial < 1000000) {
+            // Chỉ đổi serial ngày lịch (khoảng năm 2000–2100). Số giờ (1–24…) không được
+            // nhầm thành 01/01/1900… — lỗi khiến cột "Số Giờ" hiện như ngày.
+            if ($serial >= 36526 && $serial < 73051) {
                 try {
                     $dt = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($serial);
 
