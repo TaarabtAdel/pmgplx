@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PMGPLX\KhoaHoc;
 use App\Support\MenuQldt;
 use App\Support\QldtOto\LichHocLyThuyetThucHanhFormNgay;
+use App\Support\QldtOto\BaoCaoDangKyKhoaHoc;
 use App\Support\QldtOto\LichHocLyThuyetThucHanhHangB01Exporter;
 use App\Support\QldtOto\LichHocLyThuyetThucHanhHangBSanExporter;
 use App\Support\QldtOto\LichHocLyThuyetThucHanhHangCExporter;
@@ -29,7 +30,7 @@ class LichHocLyThuyetThucHanhController extends Controller
         $trang = MenuQldt::timTrang(self::SLUG);
         abort_if($trang === null, 404);
 
-        $maKh = trim((string) $request->query('ma_kh', ''));
+        $maKh = BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh'));
         $hang = '';
         $khoa = $maKh !== '' ? KhoaHoc::query()->find($maKh) : null;
 

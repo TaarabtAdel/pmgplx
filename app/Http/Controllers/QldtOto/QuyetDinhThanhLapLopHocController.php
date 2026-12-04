@@ -23,7 +23,7 @@ class QuyetDinhThanhLapLopHocController extends Controller
         $trang = MenuQldt::timTrang(self::SLUG);
         abort_if($trang === null, 404);
 
-        $maKh = trim((string) $request->query('ma_kh', ''));
+        $maKh = BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh'));
         $khoa = $maKh !== '' ? KhoaHoc::query()->find($maKh) : null;
 
         $now = Carbon::now();

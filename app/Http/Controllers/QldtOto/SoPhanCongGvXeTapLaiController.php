@@ -7,6 +7,7 @@ use App\Models\DaoTao\PhanCongDaoTao;
 use App\Models\PMGPLX\KhoaHoc;
 use App\Support\MenuQldt;
 use App\Support\QldtOto\PhanCongGvXeTapLaiDocxExporter;
+use App\Support\QldtOto\BaoCaoDangKyKhoaHoc;
 use App\Support\QldtOto\PhanCongGvXeTapLaiFormSupport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class SoPhanCongGvXeTapLaiController extends Controller
         $trang = MenuQldt::timTrang(self::SLUG);
         abort_if($trang === null, 404);
 
-        $maKh = trim((string) $request->query('ma_kh', ''));
+        $maKh = BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh'));
         $khoa = $maKh !== '' ? KhoaHoc::query()->find($maKh) : null;
 
         $defaults = [

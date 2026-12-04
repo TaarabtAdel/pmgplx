@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PMGPLX\KhoaHoc;
 use App\Support\MenuQldt;
 use App\Support\QldtOto\BaoCaoDeNghiSatHachData;
+use App\Support\QldtOto\BaoCaoDangKyKhoaHoc;
 use App\Support\QldtOto\BaoCaoDeNghiSatHachDocxExporter;
 use App\Support\QldtOto\DanhSachBc2DocxGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ class BaoCaoDeNghiSatHachController extends Controller
         $trang = MenuQldt::timTrang(self::SLUG);
         abort_if($trang === null, 404);
 
-        $maKh = trim((string) $request->query('ma_kh', ''));
+        $maKh = BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh'));
         $khoa = $maKh !== '' ? KhoaHoc::query()->find($maKh) : null;
 
         $hocVien = [];

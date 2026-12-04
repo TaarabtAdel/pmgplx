@@ -38,7 +38,7 @@ class SoTayGiaoVienLyThuyetController extends Controller
             'khoaOptions' => $khoaOptions,
             'giaoVienOptions' => PhanCongGvXeTapLaiFormSupport::giaoVienSelectOptions(),
             'form' => [
-                'ma_kh' => trim((string) $request->query('ma_kh', '')),
+                'ma_kh' => BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh')),
                 'ma_gv' => '',
                 'ten_lop' => '',
                 'tieu_de_mon' => 'TỰ HỌC CÓ HƯỚNG DẪN MÔN LÝ THUYẾT ONLINE',

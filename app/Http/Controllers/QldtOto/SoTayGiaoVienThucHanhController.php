@@ -38,7 +38,7 @@ class SoTayGiaoVienThucHanhController extends Controller
             'khoaOptions' => $khoaOptions,
             'giaoVienOptions' => PhanCongGvXeTapLaiFormSupport::giaoVienSelectOptions(),
             'form' => [
-                'ma_kh' => trim((string) $request->query('ma_kh', '')),
+                'ma_kh' => BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh')),
                 'ma_gv' => '',
                 'ten_lop' => '',
                 'mon' => 'Thực hành lái xe',

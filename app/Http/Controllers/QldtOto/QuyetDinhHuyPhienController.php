@@ -5,6 +5,7 @@ namespace App\Http\Controllers\QldtOto;
 use App\Http\Controllers\Controller;
 use App\Support\MenuQldt;
 use App\Support\QldtOto\BaoCaoPhienHocLoiDocx;
+use App\Support\QldtOto\BaoCaoDangKyKhoaHoc;
 use App\Support\QldtOto\DanhSachHuyPhienExcelExporter;
 use App\Support\QldtOto\QuyetDinhHocVienForm;
 use App\Support\QldtOto\QuyetDinhHuyPhienQuyetDinhDocx;
@@ -25,7 +26,7 @@ class QuyetDinhHuyPhienController extends Controller
         $trang = MenuQldt::timTrang(self::SLUG);
         abort_if($trang === null, 404);
 
-        $maKh = trim((string) $request->query('ma_kh', ''));
+        $maKh = BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh'));
         $tenKhoa = '';
         if ($maKh !== '') {
             $tenKhoa = QuyetDinhHocVienForm::khoaOptions()

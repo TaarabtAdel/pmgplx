@@ -118,7 +118,10 @@ final class LichSuXuatMoLai
         $query = ['lich_su_id' => $row->Id];
         $thamSo = self::thamSoTuDong($row);
         $maList = self::maKhTuThamSoVaDong($thamSo, $row);
-        if ($maList !== []) {
+        if (count($maList) === 1) {
+            // Một khoá: truyền scalar — nhiều màn index ép (string) ma_kh.
+            $query['ma_kh'] = $maList[0];
+        } elseif ($maList !== []) {
             $query['ma_kh'] = $maList;
         }
 

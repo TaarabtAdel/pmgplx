@@ -121,6 +121,29 @@ class BaoCaoDangKyKhoaHoc
     }
 
     /**
+     * Query `ma_kh` từ URL mở lại lịch sử có thể là string hoặc mảng (`ma_kh[0]=…`).
+     * Lấy phần tử scalar đầu tiên — tránh «Array to string conversion».
+     */
+    public static function maKhTuQuery(mixed $raw): string
+    {
+        if (is_array($raw)) {
+            foreach ($raw as $item) {
+                if (! is_scalar($item) && $item !== null) {
+                    continue;
+                }
+                $t = trim((string) $item);
+                if ($t !== '') {
+                    return $t;
+                }
+            }
+
+            return '';
+        }
+
+        return trim((string) ($raw ?? ''));
+    }
+
+    /**
      * @param  array<int, string>|string|null  $maKhRaw
      * @return list<KhoaHoc>
      */

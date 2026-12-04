@@ -28,7 +28,7 @@ class HopDongDaoTaoLaiXeController extends Controller
             $loai = HopDongDaoTaoLaiXeDocx::LOAI_B1;
         }
 
-        $maKh = trim((string) $request->query('ma_kh', ''));
+        $maKh = BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh'));
         $khoa = $maKh !== '' ? KhoaHoc::query()->find($maKh) : null;
 
         $form = HopDongDaoTaoLaiXeDocx::LOAI[$loai]['mac_dinh'];

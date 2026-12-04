@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DaoTao\DatDSPhien;
 use App\Support\MenuQldt;
 use App\Support\QldtOto\BaoCaoPhienHocLoiDocx;
+use App\Support\QldtOto\BaoCaoDangKyKhoaHoc;
 use App\Support\QldtOto\DanhSachHuyPhienExcelExporter;
 use App\Support\QldtOto\QuyetDinhHocVienForm;
 use App\Support\QldtOto\QuyetDinhHuyPhienSupport;
@@ -26,7 +27,7 @@ class BaoCaoPhienHocLoiController extends Controller
         $trang = MenuQldt::timTrang(self::SLUG);
         abort_if($trang === null, 404);
 
-        $maKh = trim((string) $request->query('ma_kh', ''));
+        $maKh = BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh'));
         $tenKhoa = '';
         if ($maKh !== '') {
             $tenKhoa = QuyetDinhHocVienForm::khoaOptions()
@@ -55,7 +56,7 @@ class BaoCaoPhienHocLoiController extends Controller
     /** Tìm học viên có phiên DAT trong khoá — chọn để điền họ tên + mã học viên. */
     public function timHocVien(Request $request): JsonResponse
     {
-        $maKh = trim((string) $request->query('ma_kh', ''));
+        $maKh = BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh'));
         $q = trim((string) $request->query('q', ''));
         if ($maKh === '' || mb_strlen($q) < 2) {
             return response()->json(['results' => []]);

@@ -40,7 +40,7 @@ class LuuTruHoSoController extends Controller
         $trangMenu = MenuQldt::timTrang($slug);
         abort_if($trangMenu === null, 404);
 
-        $maKh = trim((string) $request->query('ma_kh', ''));
+        $maKh = BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh'));
         $khoa = $maKh !== '' ? KhoaHoc::query()->find($maKh) : null;
 
         $form = self::formMacDinh($loai);

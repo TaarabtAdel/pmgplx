@@ -32,7 +32,7 @@ class QuyetDinhHoanThanhKhoaHocController extends Controller
         $trang = MenuQldt::timTrang(self::SLUG);
         abort_if($trang === null, 404);
 
-        $maKh = trim((string) $request->query('ma_kh', ''));
+        $maKh = BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh'));
         $khoaThem = array_values(array_unique(array_filter(
             array_map('trim', (array) $request->query('khoa_them', [])),
             fn ($m) => $m !== '' && $m !== $maKh

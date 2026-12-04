@@ -35,7 +35,7 @@ class SoTheoDoiKetQuaHocTapController extends Controller
             'duongDan' => $trang['duong_dan'],
             'khoaOptions' => $khoaOptions,
             'form' => [
-                'ma_kh' => trim((string) $request->query('ma_kh', '')),
+                'ma_kh' => BaoCaoDangKyKhoaHoc::maKhTuQuery($request->query('ma_kh')),
                 'ten_khoa' => '',
                 'ngay_lap' => '',
             ],
