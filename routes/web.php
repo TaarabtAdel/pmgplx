@@ -36,6 +36,7 @@ use App\Http\Controllers\DaoTao\NhapXmlBienBanTongHopController;
 use App\Http\Controllers\HeThong\NguoiDungController;
 use App\Http\Controllers\HeThong\PhanQuyenController;
 use App\Http\Controllers\HeThong\VaiTroController;
+use App\Http\Controllers\NhanSu\NhanSuController;
 use App\Http\Controllers\PMGPLX\DanhSachGiaoVienController;
 use App\Http\Controllers\PMGPLX\DanhSachKhoaHocController;
 use App\Http\Controllers\PMGPLX\DanhSachHocVienController;
@@ -538,6 +539,27 @@ Route::prefix('tuyen-sinh')->name('tuyensinh.')->group(function () {
             ->whereNumber('id')
             ->name('danh-sach.update');
     });
+});
+
+Route::prefix('nhan-su')->name('nhansu.')->group(function () {
+    Route::get('/quan-ly-nhan-vien', [NhanSuController::class, 'index'])
+        ->name('quan-ly-nhan-vien.index');
+    Route::get('/quan-ly-nhan-vien/thung-rac', [NhanSuController::class, 'trash'])
+        ->name('quan-ly-nhan-vien.trash');
+    Route::post('/quan-ly-nhan-vien', [NhanSuController::class, 'store'])
+        ->name('quan-ly-nhan-vien.store');
+    Route::put('/quan-ly-nhan-vien/{id}', [NhanSuController::class, 'update'])
+        ->whereNumber('id')
+        ->name('quan-ly-nhan-vien.update');
+    Route::delete('/quan-ly-nhan-vien/{id}', [NhanSuController::class, 'destroy'])
+        ->whereNumber('id')
+        ->name('quan-ly-nhan-vien.destroy');
+    Route::post('/quan-ly-nhan-vien/{id}/khoi-phuc', [NhanSuController::class, 'restore'])
+        ->whereNumber('id')
+        ->name('quan-ly-nhan-vien.restore');
+    Route::delete('/quan-ly-nhan-vien/{id}/xoa-vinh-vien', [NhanSuController::class, 'forceDestroy'])
+        ->whereNumber('id')
+        ->name('quan-ly-nhan-vien.force-destroy');
 });
 
 Route::prefix('he-thong')->name('hethong.')->group(function () {

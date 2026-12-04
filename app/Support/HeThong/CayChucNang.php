@@ -292,6 +292,16 @@ final class CayChucNang
                 ],
             ],
             [
+                'khoa' => 'nhan-su', 'title' => 'Nhân Sự', 'children' => [
+                    [
+                        'khoa' => 'quan-ly-nhan-vien',
+                        'title' => 'Quản lý nhân viên',
+                        'route' => 'nhansu.quan-ly-nhan-vien.index',
+                        'active' => ['nhansu.quan-ly-nhan-vien.*'],
+                    ],
+                ],
+            ],
+            [
                 'khoa' => 'he-thong', 'title' => 'Hệ Thống', 'children' => [
                     ['khoa' => 'nguoi-dung', 'title' => 'Người dùng', 'route' => 'hethong.nguoi-dung.index', 'active' => ['hethong.nguoi-dung.*']],
                     ['khoa' => 'vai-tro', 'title' => 'Vai trò', 'children' => [
