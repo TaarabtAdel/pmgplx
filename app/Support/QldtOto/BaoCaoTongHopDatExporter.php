@@ -324,13 +324,16 @@ final class BaoCaoTongHopDatExporter
                 $sheet->setCellValue('C'.$r, $row['ho_ten'] ?? '');
                 $ymd = $row['ngay_sinh'] ?? null;
                 if ($ymd) {
-                    try {
+                    $ns = \App\Support\PMGPLX\NgayVn::format(
+                        $ymd instanceof \DateTimeInterface ? $ymd : (string) $ymd,
+                        'yyyymmdd'
+                    );
+                    if ($ns !== '') {
                         $sheet->setCellValueExplicit(
                             'D'.$r,
-                            Carbon::parse((string) $ymd)->format('d/m/Y'),
+                            $ns,
                             DataType::TYPE_STRING
                         );
-                    } catch (\Throwable) {
                     }
                 }
                 $sheet->setCellValueExplicit('E'.$r, (string) ($row['cccd'] ?? ''), DataType::TYPE_STRING);
@@ -681,10 +684,10 @@ final class BaoCaoTongHopDatExporter
         if ($v === null || $v === '') {
             return '';
         }
-        try {
-            return Carbon::parse($v)->format('d/m/Y');
-        } catch (\Throwable) {
-            return '';
-        }
+
+        return \App\Support\PMGPLX\NgayVn::format(
+            $v instanceof \DateTimeInterface ? $v : (string) $v,
+            'yyyymmdd'
+        );
     }
 }

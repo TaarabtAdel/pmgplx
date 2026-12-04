@@ -40,7 +40,7 @@ final class ChamSocHocVienNhapExcel
 
     /**
      * @param  list<int|string>  $sheetIndexes
-     * @return array{them: int, cap_nhat: int, bo_qua: int, da_rut: int, loi: list<string>}
+     * @return array{them: int, cap_nhat: int, bo_qua: int, da_rut: int, reset_moi: int, loi: list<string>}
      */
     public static function nhapSheets(string $path, array $sheetIndexes, ?int $nguoiId = null): array
     {
@@ -50,6 +50,7 @@ final class ChamSocHocVienNhapExcel
         $capNhat = 0;
         $boQua = 0;
         $daRut = 0;
+        $resetMoi = 0;
         $loi = [];
         $now = Carbon::now();
         /** @var array<string, array<string, true>> Khoa => [CCCD => true] */
@@ -65,9 +66,12 @@ final class ChamSocHocVienNhapExcel
                 &$capNhat,
                 &$boQua,
                 &$daRut,
+                &$resetMoi,
                 &$loi,
                 &$cccdTheoKhoa
             ): void {
+                $tenNguoi = self::tenNguoiCapNhat($nguoiId);
+
                 foreach ($indexes as $idx) {
                     $sheet = $ss->getSheet($idx);
                     $sheetName = (string) $sheet->getTitle();
@@ -114,8 +118,28 @@ final class ChamSocHocVienNhapExcel
                             ]));
                             $them++;
                         } else {
-                            // Không đụng TrangThaiMoiHV / TrangThaiHoSo / GhiChu / NgayCapNhat.
+                            // Không đụng TrangThaiMoiHV / TrangThaiHoSo / GhiChu / NgayCapNhat
+                            // trừ khi đổi khoá (HV «Chuyển» sang sheet khác) → reset TT mời để mời nhóm mới.
+                            $khoaCu = trim((string) ($row->Khoa ?? ''));
+                            $khoaMoi = trim((string) ($payload['Khoa'] ?? ''));
+                            $doiKhoa = $khoaCu !== '' && $khoaMoi !== '' && $khoaCu !== $khoaMoi;
+                            $ttMoiCu = trim((string) ($row->TrangThaiMoiHV ?? ''));
+
                             $row->fill($payload);
+                            if ($doiKhoa && $ttMoiCu !== '') {
+                                $row->TrangThaiMoiHV = null;
+                                $row->NgayCapNhat = $now;
+                                self::ghiLogTrangThai(
+                                    (int) $row->Id,
+                                    ChamSocHocVienLog::TRUONG_TT_MOI,
+                                    $ttMoiCu,
+                                    null,
+                                    $nguoiId,
+                                    $tenNguoi,
+                                    $now
+                                );
+                                $resetMoi++;
+                            }
                             $row->save();
                             $capNhat++;
                         }
@@ -133,6 +157,7 @@ final class ChamSocHocVienNhapExcel
             'cap_nhat' => $capNhat,
             'bo_qua' => $boQua,
             'da_rut' => $daRut,
+            'reset_moi' => $resetMoi,
             'loi' => $loi,
         ];
     }
@@ -148,12 +173,7 @@ final class ChamSocHocVienNhapExcel
             return 0;
         }
 
-        $tenNguoi = null;
-        if ($nguoiId !== null) {
-            $ten = trim((string) (NguoiDung::query()->whereKey($nguoiId)->value('Ten') ?? ''));
-            $tenNguoi = $ten !== '' ? $ten : ('#'.$nguoiId);
-        }
-
+        $tenNguoi = self::tenNguoiCapNhat($nguoiId);
         $count = 0;
         foreach ($cccdTheoKhoa as $khoa => $cccdMap) {
             $cccds = array_keys($cccdMap);
@@ -172,22 +192,54 @@ final class ChamSocHocVienNhapExcel
                 $row->NguoiSuaId = $nguoiId;
                 $row->save();
 
-                if (Schema::connection('sqlsrv_manhlinh')->hasTable('ChamSocHocVienLog')) {
-                    ChamSocHocVienLog::query()->create([
-                        'ChamSocHocVienId' => $row->Id,
-                        'Truong' => ChamSocHocVienLog::TRUONG_TT_HO_SO,
-                        'GiaTriCu' => $cu,
-                        'GiaTriMoi' => ChamSocHocVien::TRANG_THAI_HO_SO_DA_RUT,
-                        'NguoiCapNhatId' => $nguoiId,
-                        'TenNguoiCapNhat' => $tenNguoi,
-                        'NgayCapNhat' => $now,
-                    ]);
-                }
+                self::ghiLogTrangThai(
+                    (int) $row->Id,
+                    ChamSocHocVienLog::TRUONG_TT_HO_SO,
+                    $cu,
+                    ChamSocHocVien::TRANG_THAI_HO_SO_DA_RUT,
+                    $nguoiId,
+                    $tenNguoi,
+                    $now
+                );
                 $count++;
             }
         }
 
         return $count;
+    }
+
+    private static function tenNguoiCapNhat(?int $nguoiId): ?string
+    {
+        if ($nguoiId === null) {
+            return null;
+        }
+        $ten = trim((string) (NguoiDung::query()->whereKey($nguoiId)->value('Ten') ?? ''));
+
+        return $ten !== '' ? $ten : ('#'.$nguoiId);
+    }
+
+    private static function ghiLogTrangThai(
+        int $chamSocId,
+        string $truong,
+        ?string $giaTriCu,
+        ?string $giaTriMoi,
+        ?int $nguoiId,
+        ?string $tenNguoi,
+        Carbon $now
+    ): void {
+        if (! Schema::connection('sqlsrv_manhlinh')->hasTable('ChamSocHocVienLog')) {
+            return;
+        }
+
+        ChamSocHocVienLog::query()->create([
+            'ChamSocHocVienId' => $chamSocId,
+            'Truong' => $truong,
+            'GiaTriCu' => $giaTriCu,
+            'GiaTriMoi' => $giaTriMoi,
+            'NguoiCapNhatId' => $nguoiId,
+            'TenNguoiCapNhat' => $tenNguoi,
+            'NgayCapNhat' => $now,
+        ]);
     }
 
     /**

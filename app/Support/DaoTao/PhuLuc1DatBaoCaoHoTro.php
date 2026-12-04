@@ -299,11 +299,8 @@ final class PhuLuc1DatBaoCaoHoTro
         if ($ymd === null || $ymd === '') {
             return '';
         }
-        try {
-            return Carbon::parse($ymd)->format('d/m/Y');
-        } catch (\Throwable) {
-            return '';
-        }
+
+        return \App\Support\PMGPLX\NgayVn::format($ymd, 'yyyymmdd');
     }
 
     private static function ngaySinhYmd(mixed $value): ?string

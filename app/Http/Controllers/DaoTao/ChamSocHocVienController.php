@@ -131,7 +131,9 @@ class ChamSocHocVienController extends Controller
         $this->xoaFileTam();
 
         $msg = 'Nhập xong: thêm '.$ketQua['them'].', cập nhật '.$ketQua['cap_nhat']
-            .', bỏ qua '.$ketQua['bo_qua'].' dòng (thiếu CCCD).';
+            .', bỏ qua '.$ketQua['bo_qua'].' dòng (thiếu CCCD)'
+            .', đánh dấu «Đã rút» '.($ketQua['da_rut'] ?? 0)
+            .', reset TT mời (đổi khoá) '.($ketQua['reset_moi'] ?? 0).'.';
         if ($ketQua['loi'] !== []) {
             $msg .= ' Cảnh báo: '.implode(' ', $ketQua['loi']);
         }

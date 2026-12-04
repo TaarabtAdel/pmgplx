@@ -55,13 +55,16 @@ final class PhuLuc6DatCabinExcel
                 $sheet->setCellValue('D'.$r, $row['ma_hoc_vien'] ?? '');
                 $ymd = $row['ngay_sinh'] ?? null;
                 if ($ymd) {
-                    try {
+                    $ns = \App\Support\PMGPLX\NgayVn::format(
+                        $ymd instanceof \DateTimeInterface ? $ymd : (string) $ymd,
+                        'yyyymmdd'
+                    );
+                    if ($ns !== '') {
                         $sheet->setCellValueExplicit(
                             'E'.$r,
-                            \Carbon\Carbon::parse((string) $ymd)->format('d/m/Y'),
+                            $ns,
                             \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
                         );
-                    } catch (\Throwable) {
                     }
                 }
                 $sheet->setCellValue('F'.$r, $row['hang'] ?? '');

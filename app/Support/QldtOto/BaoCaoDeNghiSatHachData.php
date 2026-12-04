@@ -118,6 +118,13 @@ final class BaoCaoDeNghiSatHachData
         if ($ymd === '') {
             return '';
         }
+
+        // NgayVn xử lý yyyymmdd / d/m/Y / Y-m-d — không Carbon::parse chuỗi có «/» (tránh đảo m/d).
+        $fm = NgayVn::format($ymd, 'yyyymmdd');
+        if (preg_match('/^\d{1,2}\/\d{1,2}\/\d{4}$/', $fm)) {
+            return $fm;
+        }
+
         try {
             return Carbon::parse($ymd)->format('d/m/Y');
         } catch (\Throwable) {

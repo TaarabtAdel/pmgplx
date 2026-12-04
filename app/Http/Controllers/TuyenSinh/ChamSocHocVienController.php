@@ -192,7 +192,8 @@ class ChamSocHocVienController extends Controller
 
         $msg = 'Nhập xong: thêm '.$ketQua['them'].', cập nhật '.$ketQua['cap_nhat']
             .', bỏ qua '.$ketQua['bo_qua'].' dòng (thiếu CCCD)'
-            .', đánh dấu «Đã rút» '.$ketQua['da_rut'].'.';
+            .', đánh dấu «Đã rút» '.$ketQua['da_rut']
+            .', reset TT mời (đổi khoá) '.$ketQua['reset_moi'].'.';
         if ($ketQua['loi'] !== []) {
             $msg .= ' Cảnh báo: '.implode(' ', $ketQua['loi']);
         }

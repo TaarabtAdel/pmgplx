@@ -129,11 +129,11 @@ final class TongDatKhoaExcel
         if ($ymd === null || $ymd === '') {
             return '';
         }
-        try {
-            return Carbon::parse((string) $ymd)->format('d/m/Y');
-        } catch (\Throwable) {
-            return '';
-        }
+
+        return \App\Support\PMGPLX\NgayVn::format(
+            $ymd instanceof \DateTimeInterface ? $ymd : (string) $ymd,
+            'yyyymmdd'
+        );
     }
 
     private static function timHangXacNhan(Worksheet $sheet): ?int
