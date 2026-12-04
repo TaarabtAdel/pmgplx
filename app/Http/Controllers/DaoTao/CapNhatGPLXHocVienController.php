@@ -42,6 +42,7 @@ class CapNhatGPLXHocVienController extends Controller
             ->withQueryString();
 
         $hocVien = self::thongTinHocVien($items->pluck('MaDK'));
+        self::dongBoTotNghiepTuKetLuan($items->getCollection(), $hocVien);
         $dvhcMap = DmDvhcTenDayDu::mapForHocVien($hocVien);
 
         $themKh = trim((string) $request->input('them_kh', ''));
@@ -75,6 +76,7 @@ class CapNhatGPLXHocVienController extends Controller
         $filters = self::boLoc($request);
         $rows = $this->locDanhSach($filters)->with('boSung')->orderByDesc('MaKhoaHoc')->orderBy('Id')->get();
         $hocVienExport = self::thongTinHocVien($rows->pluck('MaDK'));
+        self::dongBoTotNghiepTuKetLuan($rows, $hocVienExport);
         $dvhcMap = DmDvhcTenDayDu::mapForHocVien($hocVienExport);
 
         $moTa = [];
@@ -83,6 +85,9 @@ class CapNhatGPLXHocVienController extends Controller
         }
         if ($filters['tu_khoa'] !== '') {
             $moTa[] = 'Từ khoá "'.$filters['tu_khoa'].'"';
+        }
+        if (in_array($filters['tot_nghiep'], ['0', '1'], true)) {
+            $moTa[] = $filters['tot_nghiep'] === '1' ? 'Đã tốt nghiệp' : 'Chưa tốt nghiệp';
         }
         if (in_array($filters['cap_nhat'], ['0', '1'], true)) {
             $moTa[] = $filters['cap_nhat'] === '1' ? 'Đã cập nhật GPLX' : 'Chưa cập nhật GPLX';
@@ -105,7 +110,7 @@ class CapNhatGPLXHocVienController extends Controller
     }
 
     /**
-     * @return array{tu_khoa: string, ma_khs: list<string>, cap_nhat: string, ket_qua: string, per_page: int}
+     * @return array{tu_khoa: string, ma_khs: list<string>, tot_nghiep: string, cap_nhat: string, ket_qua: string, per_page: int}
      */
     private static function boLoc(Request $request): array
     {
@@ -126,6 +131,7 @@ class CapNhatGPLXHocVienController extends Controller
         return [
             'tu_khoa' => trim((string) $request->input('tu_khoa', '')),
             'ma_khs' => $maKhs,
+            'tot_nghiep' => (string) $request->input('tot_nghiep', ''),
             'cap_nhat' => (string) $request->input('cap_nhat', ''),
             'ket_qua' => in_array($ketQua, ['dat', 'khong_dat'], true) ? $ketQua : '',
             'per_page' => in_array($perPage, self::SO_DONG_TRANG, true) ? $perPage : 100,
@@ -184,6 +190,7 @@ class CapNhatGPLXHocVienController extends Controller
                 'MaDK' => $row['MaDK'],
                 'MaKhoaHoc' => $row['MaKhoaHoc'],
                 'HangGPLX' => $row['HangGPLX'],
+                'DaTotNghiep' => false,
                 'DaCapNhatGPLX' => false,
                 'DaXuLy' => false,
                 'NguoiTaoId' => auth()->id(),
@@ -261,7 +268,7 @@ class CapNhatGPLXHocVienController extends Controller
     public function hangLoat(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'hanh_dong' => ['required', Rule::in(['cap_nhat', 'bo_cap_nhat', 'xoa'])],
+            'hanh_dong' => ['required', Rule::in(['cap_nhat', 'bo_cap_nhat', 'tot_nghiep', 'bo_tot_nghiep', 'xoa'])],
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer'],
         ], [
@@ -269,6 +276,7 @@ class CapNhatGPLXHocVienController extends Controller
         ]);
 
         $q = CapNhatGPLXHocVien::query()->whereIn('Id', $data['ids']);
+        $now = Carbon::now();
         $doiCapNhat = function (bool $daCap) use ($q): int {
             $ds = (clone $q)->where('DaCapNhatGPLX', ! $daCap)->get();
             foreach ($ds as $hv) {
@@ -280,6 +288,8 @@ class CapNhatGPLXHocVienController extends Controller
         [$n, $viec] = match ($data['hanh_dong']) {
             'cap_nhat' => [$doiCapNhat(true), 'đánh dấu đã cập nhật GPLX'],
             'bo_cap_nhat' => [$doiCapNhat(false), 'bỏ đã cập nhật GPLX'],
+            'tot_nghiep' => [(clone $q)->update(['DaTotNghiep' => true, 'NgayCapNhat' => $now]), 'đánh dấu đã tốt nghiệp'],
+            'bo_tot_nghiep' => [(clone $q)->update(['DaTotNghiep' => false, 'NgayCapNhat' => $now]), 'bỏ đã tốt nghiệp (thủ công)'],
             'xoa' => [(clone $q)->delete(), 'xoá khỏi danh sách'],
         };
 
@@ -289,6 +299,7 @@ class CapNhatGPLXHocVienController extends Controller
     public function update(Request $request, CapNhatGPLXHocVien $gplx): RedirectResponse
     {
         $data = $request->validate([
+            'da_tot_nghiep' => ['boolean'],
             'da_cap_nhat_gplx' => ['boolean'],
             'so_gplx' => ['nullable', 'string', 'max:30'],
             'ngay_cap_gplx' => ['nullable', 'date'],
@@ -300,6 +311,7 @@ class CapNhatGPLXHocVienController extends Controller
         CapNhatGPLXHienThi::luuBoSungManhlinh($gplx, $data);
 
         $gplx->capNhatTrangThai([
+            'DaTotNghiep' => (bool) ($data['da_tot_nghiep'] ?? false),
             'DaCapNhatGPLX' => (bool) ($data['da_cap_nhat_gplx'] ?? false),
             'SoGPLX' => trim((string) ($data['so_gplx'] ?? '')) ?: null,
             'NgayCapGPLX' => $data['ngay_cap_gplx'] ?? null,
@@ -314,6 +326,21 @@ class CapNhatGPLXHocVienController extends Controller
         $q = CapNhatGPLXHocVien::query();
         if ($filters['ma_khs'] !== []) {
             $q->whereIn('MaKhoaHoc', $filters['ma_khs']);
+        }
+        if ($filters['tot_nghiep'] === '1') {
+            $maKetLuanDat = self::maDkCoKetLuanDat();
+            $q->where(function (Builder $w) use ($maKetLuanDat): void {
+                $w->where('DaTotNghiep', true);
+                if ($maKetLuanDat !== []) {
+                    $w->orWhereIn('MaDK', $maKetLuanDat);
+                }
+            });
+        } elseif ($filters['tot_nghiep'] === '0') {
+            $maKetLuanDat = self::maDkCoKetLuanDat();
+            $q->where('DaTotNghiep', false);
+            if ($maKetLuanDat !== []) {
+                $q->whereNotIn('MaDK', $maKetLuanDat);
+            }
         }
         if (in_array($filters['cap_nhat'], ['0', '1'], true)) {
             $q->where('DaCapNhatGPLX', $filters['cap_nhat'] === '1');
@@ -409,11 +436,47 @@ class CapNhatGPLXHocVienController extends Controller
             ->select([
                 'n.MaDK', 'n.HoDemNLX', 'n.TenNLX', 'n.HoVaTen', 'n.NgaySinh', 'n.GioiTinh', 'n.SoCMT', 'n.TrangThai',
                 'n.NoiTT', 'n.NoiTT_MaDVHC', 'n.NoiCT', 'n.NoiCT_MaDVHC',
-                'h.SoHoSo', 'h.MaKhoaHoc', 'h.HangGPLX',
+                'h.SoHoSo', 'h.MaKhoaHoc', 'h.HangGPLX', 'h.KetLuanCSDT',
                 'h.SoGPLXDaCo', 'h.HangGPLXDaCo', 'h.DonViCapGPLXDaCo', 'h.NoiCapGPLXDaCo',
                 'h.NgayCapGPLXDaCo', 'h.NgayHHGPLXDaCo', 'h.NgayTTGPLXDaCo', 'h.SoGPLXTmp',
                 'kh.TenKH as TenKhoaHoc',
             ]);
+    }
+
+    /** @return list<string> MaDK có KetLuanCSDT = 1 trên PMGPLX. */
+    private static function maDkCoKetLuanDat(): array
+    {
+        return NguoiLX::query()
+            ->from('NguoiLX as n')
+            ->join('NguoiLX_HoSo as h', 'h.MaDK', '=', 'n.MaDK')
+            ->where('h.KetLuanCSDT', 1)
+            ->pluck('n.MaDK')
+            ->map(fn ($m) => (string) $m)
+            ->all();
+    }
+
+    /**
+     * KetLuanCSDT = 1 → bật DaTotNghiep trên danh sách cập nhật GPLX.
+     *
+     * @param  \Illuminate\Support\Collection<int, CapNhatGPLXHocVien>  $rows
+     * @param  Collection<string, object>  $hocVien
+     */
+    private static function dongBoTotNghiepTuKetLuan($rows, Collection $hocVien): void
+    {
+        $ids = [];
+        foreach ($rows as $row) {
+            $hv = $hocVien->get((string) $row->MaDK);
+            if (CapNhatGPLXHocVien::daTotNghiepTuHoSo($hv) && ! $row->DaTotNghiep) {
+                $ids[] = (int) $row->Id;
+                $row->DaTotNghiep = true;
+            }
+        }
+        if ($ids === []) {
+            return;
+        }
+        CapNhatGPLXHocVien::query()
+            ->whereIn('Id', $ids)
+            ->update(['DaTotNghiep' => true, 'NgayCapNhat' => Carbon::now()]);
     }
 
 }

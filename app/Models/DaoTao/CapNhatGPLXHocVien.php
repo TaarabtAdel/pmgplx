@@ -25,6 +25,7 @@ class CapNhatGPLXHocVien extends Model
     protected $fillable = [
         'MaDK',
         'MaKhoaHoc',
+        'DaTotNghiep',
         'DaCapNhatGPLX',
         'NgayCapNhatGPLX',
         'DaXuLy',
@@ -41,6 +42,7 @@ class CapNhatGPLXHocVien extends Model
     ];
 
     protected $casts = [
+        'DaTotNghiep' => 'boolean',
         'DaCapNhatGPLX' => 'boolean',
         'DaXuLy' => 'boolean',
         'NgayCapNhatGPLX' => 'datetime',
@@ -49,6 +51,22 @@ class CapNhatGPLXHocVien extends Model
         'NgayTao' => 'datetime',
         'NgayCapNhat' => 'datetime',
     ];
+
+    /** PMGPLX: NguoiLX_HoSo.KetLuanCSDT = 1 (Đạt). */
+    public static function daTotNghiepTuHoSo(?object $hoSoRow): bool
+    {
+        if ($hoSoRow === null) {
+            return false;
+        }
+
+        return (int) ($hoSoRow->KetLuanCSDT ?? 0) === 1;
+    }
+
+    /** Hiển thị / lọc: đã tốt nghiệp thủ công (DaTotNghiep) hoặc KetLuanCSDT = 1. */
+    public static function daTotNghiepHienThi(?object $hoSoRow, bool $daTotNghiep): bool
+    {
+        return $daTotNghiep || self::daTotNghiepTuHoSo($hoSoRow);
+    }
 
     /**
      * @param  array<string, mixed>  $thayDoi

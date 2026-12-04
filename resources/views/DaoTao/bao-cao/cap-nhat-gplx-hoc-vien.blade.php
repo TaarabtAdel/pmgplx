@@ -3,6 +3,7 @@
 @section('title', 'Quản lý cập nhật GPLX học viên')
 
 @php
+    use App\Models\DaoTao\CapNhatGPLXHocVien;
     use App\Support\DaoTao\CapNhatGPLXHienThi;
     use App\Support\PMGPLX\NgayVn;
 
@@ -60,7 +61,7 @@
                 @foreach ($filters['ma_khs'] as $maKhLoc)
                     <input type="hidden" name="ma_kh[]" value="{{ $maKhLoc }}">
                 @endforeach
-                @foreach (array_filter(['cap_nhat' => $filters['cap_nhat'], 'ket_qua' => $filters['ket_qua'] ?? '']) as $k => $v)
+                @foreach (array_filter(['tot_nghiep' => $filters['tot_nghiep'] ?? '', 'cap_nhat' => $filters['cap_nhat'], 'ket_qua' => $filters['ket_qua'] ?? '']) as $k => $v)
                     <input type="hidden" name="{{ $k }}" value="{{ $v }}">
                 @endforeach
                 <div class="form-group col-md-5 mb-0">
@@ -160,9 +161,17 @@
         <div class="card-body">
             <form method="GET" action="{{ route('daotao.pdt.bc.cap-nhat-gplx') }}">
                 <div class="form-row align-items-end">
-                    <div class="form-group col-md-4 mb-2">
+                    <div class="form-group col-md-3 mb-2">
                         <label>Mã ĐK|Họ tên|CMT|Số hồ sơ|Số GPLX</label>
                         <input type="text" class="form-control form-control-sm" name="tu_khoa" value="{{ $filters['tu_khoa'] }}" placeholder="Nhập từ khoá">
+                    </div>
+                    <div class="form-group col-md-2 mb-2">
+                        <label title="Thủ công hoặc KetLuanCSDT PMGPLX">Tốt nghiệp</label>
+                        <select name="tot_nghiep" class="form-control form-control-sm">
+                            <option value="">—Tất cả—</option>
+                            <option value="1" @selected(($filters['tot_nghiep'] ?? '') === '1')>Đã tốt nghiệp</option>
+                            <option value="0" @selected(($filters['tot_nghiep'] ?? '') === '0')>Chưa tốt nghiệp</option>
+                        </select>
                     </div>
                     <div class="form-group col-md-2 mb-2">
                         <label>Cập nhật GPLX</label>
@@ -214,12 +223,17 @@
                     <button type="button" class="btn btn-success btn-hang-loat" data-hanh-dong="cap_nhat">✔ Đã cập nhật GPLX</button>
                     <button type="button" class="btn btn-outline-success btn-hang-loat" data-hanh-dong="bo_cap_nhat">Bỏ cập nhật</button>
                 </div>
+                <div class="btn-group btn-group-sm mr-2 mb-2">
+                    <button type="button" class="btn btn-info btn-hang-loat" data-hanh-dong="tot_nghiep">✔ Đã tốt nghiệp</button>
+                    <button type="button" class="btn btn-outline-info btn-hang-loat" data-hanh-dong="bo_tot_nghiep">Bỏ tốt nghiệp</button>
+                </div>
                 <button type="button" class="btn btn-sm btn-outline-danger mr-2 mb-2 btn-hang-loat" data-hanh-dong="xoa">✕ Xoá khỏi danh sách</button>
                 <span class="small text-muted mb-2 mr-auto">Đã chọn <strong id="so-tick">0</strong></span>
                 @php
                     $exportQuery = array_filter([
                         'tu_khoa' => $filters['tu_khoa'],
                         'ma_kh' => $filters['ma_khs'],
+                        'tot_nghiep' => $filters['tot_nghiep'] ?? '',
                         'cap_nhat' => $filters['cap_nhat'],
                         'ket_qua' => $filters['ket_qua'] ?? '',
                     ], fn ($v) => $v !== null && $v !== '' && $v !== []);
@@ -267,6 +281,7 @@
                             <th class="col-ho-ten">Họ và tên</th>
                             <th>Ngày sinh</th>
                             <th>Số CMND</th>
+                            <th>Tốt nghiệp</th>
                             <th class="col-noi-hk" title="HKTT — MANHLINH hoặc PMGPLX (DM_DVHC)">Nơi đăng ký hộ khẩu</th>
                             <th>Đã có GPLX</th>
                             <th>Số GPLX</th>
@@ -285,6 +300,8 @@
                                 $hoTen = $ht['ho_ten'];
                                 $formBs = CapNhatGPLXHienThi::giaTriFormBoSung($bs, $hv, $dvhcMap ?? []);
                                 $formGplx = CapNhatGPLXHienThi::giaTriFormGplx($row, $hv);
+                                $tnPm = CapNhatGPLXHocVien::daTotNghiepTuHoSo($hv);
+                                $tnHien = CapNhatGPLXHocVien::daTotNghiepHienThi($hv, (bool) $row->DaTotNghiep);
                                 $cellMl = static function (string $val, bool $tuMl): string {
                                     if ($val === '') {
                                         return '<span class="text-muted">—</span>';
@@ -314,6 +331,18 @@
                                 </td>
                                 <td>{!! $cellMl($ht['ngay_sinh'], false) !!}</td>
                                 <td><code>{!! $cellMl($ht['so_cmnd'], false) !!}</code></td>
+                                <td>
+                                    @if ($tnHien)
+                                        <span class="badge badge-info">Đã tốt nghiệp</span>
+                                        @if ($tnPm && ! $row->DaTotNghiep)
+                                            <span class="badge badge-light border" title="KetLuanCSDT = 1">PM</span>
+                                        @elseif ($row->DaTotNghiep && ! $tnPm)
+                                            <span class="badge badge-light border" title="Đánh dấu thủ công">Tay</span>
+                                        @endif
+                                    @else
+                                        <span class="badge badge-light border">Chưa</span>
+                                    @endif
+                                </td>
                                 <td class="col-noi-hk">{!! $cellMl($ht['noi_dk_ho_khau'], $ht['ml']['noi_dk_ho_khau']) !!}</td>
                                 <td>{!! $cellMl($ht['da_co_gplx'], $ht['ml']['da_co_gplx']) !!}</td>
                                 <td>{!! $cellMl($ht['so_gplx'], (bool) $row->SoGPLX) !!}</td>
@@ -324,6 +353,7 @@
                                     <button type="button" class="btn btn-sm btn-outline-primary py-0 btn-sua"
                                             data-url="{{ route('daotao.pdt.bc.cap-nhat-gplx.update', $row->Id) }}"
                                             data-ten="{{ $row->MaDK }} — {{ $hoTen }}"
+                                            data-tot-nghiep="{{ (int) $tnHien }}"
                                             data-cap-nhat="{{ (int) $row->DaCapNhatGPLX }}"
                                             data-so-gplx="{{ $formGplx['so_gplx'] }}"
                                             data-ngay-cap="{{ $formGplx['ngay_cap_gplx'] }}"
@@ -342,7 +372,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="13" class="text-center py-4">
+                                <td colspan="14" class="text-center py-4">
                                     @if (collect($filters)->except('per_page')->filter(fn ($v) => is_array($v) ? $v !== [] : $v !== '')->isNotEmpty())
                                         Không có học viên khớp bộ lọc.
                                     @else
@@ -355,7 +385,7 @@
                     @if ($items->total() > 0)
                         <tfoot>
                             <tr>
-                                <td colspan="10" class="text-right">Theo bộ lọc ({{ number_format($tongTrangThai['tong']) }} học viên)</td>
+                                <td colspan="11" class="text-right">Theo bộ lọc ({{ number_format($tongTrangThai['tong']) }} học viên)</td>
                                 <td colspan="3">
                                     Đã cập nhật: {{ number_format($tongTrangThai['da_cap_nhat']) }}
                                     · Chưa: {{ number_format($tongTrangThai['chua_cap_nhat']) }}
@@ -381,6 +411,11 @@
                     <p class="font-weight-bold mb-1" id="sua-ten"></p>
                     <p class="small text-muted mb-2" id="sua-pm-co-ban"></p>
                     <div class="small text-muted border rounded p-2 mb-3 bg-light" id="sua-pm-gplx"></div>
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input type="hidden" name="da_tot_nghiep" value="0">
+                        <input type="checkbox" class="custom-control-input" id="sua-tot-nghiep" name="da_tot_nghiep" value="1">
+                        <label class="custom-control-label" for="sua-tot-nghiep">Đã tốt nghiệp <span class="text-muted small">(hoặc KetLuanCSDT PMGPLX)</span></label>
+                    </div>
                     <div class="custom-control custom-checkbox mb-3">
                         <input type="hidden" name="da_cap_nhat_gplx" value="0">
                         <input type="checkbox" class="custom-control-input" id="sua-cap-nhat" name="da_cap_nhat_gplx" value="1">
@@ -541,6 +576,7 @@
             var form = document.getElementById('form-sua-gplx');
             form.action = d.url;
             document.getElementById('sua-ten').textContent = d.ten;
+            document.getElementById('sua-tot-nghiep').checked = d.totNghiep === '1';
             document.getElementById('sua-cap-nhat').checked = d.capNhat === '1';
             document.getElementById('sua-so-gplx').value = d.soGplx || '';
             document.getElementById('sua-ngay-cap').value = d.ngayCap || '';
