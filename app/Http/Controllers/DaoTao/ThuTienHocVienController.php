@@ -79,15 +79,22 @@ class ThuTienHocVienController extends Controller
         ]);
     }
 
-    /** Xuất Excel toàn bộ danh sách theo bộ lọc hiện tại (không phân trang). */
+    /** Xuất Excel: không tick → cả bộ lọc; có tick → chỉ các Id đã chọn. */
     public function export(Request $request): StreamedResponse
     {
         $filters = self::boLoc($request);
-        $rows = $this->locDanhSach($filters)->kemSoDu()->with('lanThis')->orderByDesc('MaKhoaHoc')->orderBy('Id')->get();
+        $ids = self::idsXuatExcel($request);
+        $query = $ids !== []
+            ? ThuTienHocVien::query()->whereIn('Id', $ids)
+            : $this->locDanhSach($filters);
+        $rows = $query->kemSoDu()->with('lanThis')->orderByDesc('MaKhoaHoc')->orderBy('Id')->get();
         $hocVienExport = self::thongTinHocVien($rows->pluck('MaDK'));
         self::dongBoTotNghiepTuKetLuan($rows, $hocVienExport);
 
         $moTa = [];
+        if ($ids !== []) {
+            $moTa[] = 'Đã chọn '.$rows->count().' học viên';
+        }
         if ($filters['ma_khs'] !== []) {
             $moTa[] = 'Khoá '.implode(', ', $filters['ma_khs']);
         }
@@ -112,9 +119,26 @@ class ThuTienHocVienController extends Controller
         } elseif (count($filters['ma_khs']) > 1) {
             $suffixKhoa = '-'.count($filters['ma_khs']).'khoa';
         }
-        $tenFile = 'thu-tien-hoc-vien'.$suffixKhoa.'-'.now()->format('Ymd-His').'.xlsx';
+        $tenFile = 'thu-tien-hoc-vien'.$suffixKhoa.($ids !== [] ? '-chon' : '').'-'.now()->format('Ymd-His').'.xlsx';
 
         return ThuTienHocVienExcelExporter::download($rows, $hocVienExport, $moTa, $tenFile);
+    }
+
+    /** @return list<int> */
+    private static function idsXuatExcel(Request $request): array
+    {
+        $raw = $request->input('ids', []);
+        if (is_string($raw)) {
+            $raw = $raw !== '' ? preg_split('/[,\s]+/', $raw) : [];
+        }
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(
+            array_map(static fn ($v) => (int) $v, $raw),
+            static fn (int $id): bool => $id > 0
+        )));
     }
 
     /**

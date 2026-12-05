@@ -261,9 +261,14 @@
                         'can_thu' => $filters['can_thu'],
                     ], fn ($v) => $v !== null && $v !== '' && $v !== []);
                 @endphp
-                <a href="{{ route('daotao.pdt.bc.thu-tien-hoc-vien.export', $exportQuery) }}"
-                   class="btn btn-sm btn-outline-success mr-3 mb-2"
-                   title="Xuất toàn bộ {{ number_format($items->total()) }} học viên theo bộ lọc hiện tại (không phân trang)">⬇ Xuất Excel ({{ number_format($items->total()) }})</a>
+                <button type="button"
+                        id="btn-xuat-excel"
+                        class="btn btn-sm btn-outline-success mr-3 mb-2"
+                        data-export-url="{{ route('daotao.pdt.bc.thu-tien-hoc-vien.export', $exportQuery) }}"
+                        data-tong="{{ (int) $items->total() }}"
+                        title="Không tick: xuất cả bộ lọc. Có tick: chỉ xuất các học viên đã chọn.">
+                    ⬇ Xuất Excel (<span id="nhan-xuat-excel">{{ number_format($items->total()) }}</span>)
+                </button>
 
                 <div class="d-flex flex-wrap align-items-center mb-2">
                     <span class="mr-3">Tổng số bản ghi: <strong>{{ number_format($items->total()) }}</strong></span>
@@ -681,7 +686,18 @@
 
         // Thao tác hàng loạt.
         var ticks = function () { return document.querySelectorAll('.tick-dong:checked'); };
-        var demTick = function () { document.getElementById('so-tick').textContent = String(ticks().length); };
+        var btnXuat = document.getElementById('btn-xuat-excel');
+        var nhanXuat = document.getElementById('nhan-xuat-excel');
+        var demTick = function () {
+            var n = ticks().length;
+            document.getElementById('so-tick').textContent = String(n);
+            if (nhanXuat && btnXuat) {
+                var tong = Number(btnXuat.getAttribute('data-tong') || 0);
+                nhanXuat.textContent = n > 0
+                    ? (n.toLocaleString('vi-VN') + ' đã chọn')
+                    : tong.toLocaleString('vi-VN');
+            }
+        };
         var tatCa = document.getElementById('tick-tat-ca');
         if (tatCa) {
             tatCa.addEventListener('change', function () {
@@ -708,6 +724,19 @@
                 document.getElementById('form-hang-loat').submit();
             });
         });
+        if (btnXuat) {
+            btnXuat.addEventListener('click', function () {
+                var base = btnXuat.getAttribute('data-export-url') || '';
+                var selected = ticks();
+                if (! selected.length) {
+                    window.location.href = base;
+                    return;
+                }
+                var params = [];
+                selected.forEach(function (c) { params.push('ids[]=' + encodeURIComponent(c.value)); });
+                window.location.href = base + (base.indexOf('?') >= 0 ? '&' : '?') + params.join('&');
+            });
+        }
 
         // Sổ thu / trừ tiền của một học viên.
         var sc = { url: null, data: null, daDoi: false };
