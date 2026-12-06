@@ -12,6 +12,11 @@ final class XuatBaoCaoChiTietExcel
 {
     public const TEMPLATE = 'templates/oto/ktm-bao-cao/bao-cao-chi-tiet-ktm.xls';
 
+    /** Số hàng dữ liệu trống sẵn trong mẫu (từ dòng 13). */
+    private const TEMPLATE_DATA_ROWS = 34;
+
+    private const DATA_START = 13;
+
     /**
      * @param  list<array<string, mixed>>  $thiSinh
      */
@@ -29,16 +34,14 @@ final class XuatBaoCaoChiTietExcel
 
         $spreadsheet = IOFactory::load($template);
         try {
-            $sheet = $spreadsheet->getActiveSheet();
+            $sheet = $spreadsheet->getSheetByName('BC CHI TIẾT') ?? $spreadsheet->getActiveSheet();
             $sheet->setCellValue('O4', 'Quảng Trị, '.BaoCaoDangKyKhoaHoc::dongNgayThangNam($ngayKyThi));
             $sheet->setCellValue('A8', '          1.	Trung tâm sát hạch: '.trim($diaDiem));
             $sheet->setCellValue('A9', '          2.	Ngày sát hạch: '.$ngayThiHienThi);
 
-            $start = 13;
-            $templateRows = max(1, 13);
+            $start = self::DATA_START;
+            $templateRows = self::TEMPLATE_DATA_ROWS;
             $count = count($thiSinh);
-            $lastTemplateRow = (int) $sheet->getHighestRow();
-            $templateRows = max(34, $lastTemplateRow - $start + 1);
             $delta = $count - $templateRows;
             if ($delta > 0) {
                 $sheet->insertNewRowBefore($start + $templateRows, $delta);
@@ -60,6 +63,12 @@ final class XuatBaoCaoChiTietExcel
                 self::dienMon($sheet, $row, 'S', 'T', (string) ($ts['cc'] ?? '-'), (int) ($ts['lanShCc'] ?? 0));
                 self::dienMon($sheet, $row, 'U', 'V', (string) ($ts['duong'] ?? '-'), (int) ($ts['lanShDuong'] ?? 0));
                 $sheet->setCellValue('W'.$row, $ts['tongHop'] ?? '');
+            }
+
+            for ($row = $start + $count; $row < $start + $templateRows + max(0, $delta); $row++) {
+                foreach (['B', 'C', 'D', 'G', 'J', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W'] as $col) {
+                    $sheet->setCellValue($col.$row, null);
+                }
             }
 
             $writer = IOFactory::createWriter($spreadsheet, 'Xls');
