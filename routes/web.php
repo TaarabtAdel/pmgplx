@@ -22,6 +22,7 @@ use App\Http\Controllers\DaoTao\BaoCaoTienDoDaoTaoController;
 use App\Http\Controllers\DaoTao\ThuTienHocVienController;
 use App\Http\Controllers\TuyenSinh\ChamSocHocVienController as TuyenSinhChamSocHocVienController;
 use App\Http\Controllers\DaoTao\CapNhatGPLXHocVienController;
+use App\Http\Controllers\DaoTao\KpiTuyenSinhController;
 use App\Http\Controllers\DaoTao\DanhSachPhanCongDaoTaoController;
 use App\Http\Controllers\DaoTao\DanhSachPhanCongTuLichController;
 use App\Http\Controllers\DaoTao\DanhSachPhanCongTuLichTongHopController;
@@ -221,6 +222,19 @@ Route::prefix('daotao')->name('daotao.')->group(function () {
     // URL cũ → Tuyển Sinh / chăm sóc học viên
     Route::redirect('/phong-dao-tao/bao-cao/cham-soc-hoc-vien', '/tuyen-sinh/cham-soc-hoc-vien/danh-sach-cham-soc')
         ->name('pdt.bc.cham-soc-hoc-vien');
+
+    Route::get('/phong-dao-tao/bao-cao/kpi-tuyen-sinh', [KpiTuyenSinhController::class, 'index'])
+        ->name('pdt.bc.kpi-tuyen-sinh');
+    Route::get('/phong-dao-tao/bao-cao/kpi-tuyen-sinh/phan-bo', [KpiTuyenSinhController::class, 'phanBo'])
+        ->name('pdt.bc.kpi-tuyen-sinh.phan-bo');
+    Route::post('/phong-dao-tao/bao-cao/kpi-tuyen-sinh/phan-bo', [KpiTuyenSinhController::class, 'luuPhanBo'])
+        ->name('pdt.bc.kpi-tuyen-sinh.phan-bo.store');
+    Route::get('/phong-dao-tao/bao-cao/kpi-tuyen-sinh/cap-nhat', [KpiTuyenSinhController::class, 'capNhat'])
+        ->name('pdt.bc.kpi-tuyen-sinh.cap-nhat');
+    Route::post('/phong-dao-tao/bao-cao/kpi-tuyen-sinh/cap-nhat', [KpiTuyenSinhController::class, 'luuCapNhat'])
+        ->name('pdt.bc.kpi-tuyen-sinh.cap-nhat.store');
+    Route::get('/phong-dao-tao/bao-cao/kpi-tuyen-sinh/thong-ke', [KpiTuyenSinhController::class, 'thongKe'])
+        ->name('pdt.bc.kpi-tuyen-sinh.thong-ke');
 
     Route::get('/phong-dao-tao/bao-cao/cap-nhat-gplx', [CapNhatGPLXHocVienController::class, 'index'])
         ->name('pdt.bc.cap-nhat-gplx');
