@@ -430,11 +430,8 @@ class ChamSocHocVienController extends Controller
             return back()->with('error', 'Học viên đã rút.');
         }
 
-        if (! $this->choPhepSuaTheoPhanCong($row)) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => 'Không được phân công khóa này.'], 403);
-            }
-
+        // AJAX trên danh sách chăm sóc: không kiểm tra phân công khóa.
+        if (! $request->expectsJson() && ! $this->choPhepSuaTheoPhanCong($row)) {
             return back()->with('error', 'Không được phân công khóa này.');
         }
 
