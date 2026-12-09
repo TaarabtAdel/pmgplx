@@ -395,11 +395,9 @@ class ChamSocHocVienController extends Controller
         abort_unless(ChamSocHocVienBoTro::bangSanSang(), 503);
 
         $filters = ChamSocHocVienBoTro::docBoLoc($request);
-        $items = $this->queryDanhSachChamSoc($filters)
-            ->orderByDesc('Ngay')
-            ->orderBy('HoTen')
-            ->paginate(50)
-            ->withQueryString();
+        $items = $this->queryDanhSachChamSoc($filters);
+        $this->sapXepTheoTenViet($items);
+        $items = $items->paginate(50)->withQueryString();
 
         $khoaOptions = ChamSocHocVienBoTro::danhSachKhoa();
         $khoasPc = ChamSocHocVienBoTro::khoaDuocPhanCong();
@@ -509,6 +507,55 @@ class ChamSocHocVienController extends Controller
         }
 
         return back()->with('success', 'Đã cập nhật trạng thái «'.$row->HoTen.'».');
+    }
+
+    public function uploadAnh(Request $request, int $id): JsonResponse
+    {
+        abort_unless(ChamSocHocVienBoTro::bangSanSang(), 503);
+
+        $row = ChamSocHocVien::query()->findOrFail($id);
+        $request->validate([
+            'anh' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+        ]);
+
+        $file = $request->file('anh');
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $ext = 'jpg';
+        }
+        $dir = storage_path('app/cham-soc-hoc-vien');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $ten = $row->Id.'.'.$ext;
+        foreach (glob($dir.'/'.$row->Id.'.*') ?: [] as $cu) {
+            if (is_file($cu)) {
+                @unlink($cu);
+            }
+        }
+        $file->move($dir, $ten);
+
+        $row->anh_the = $ten;
+        $row->NgaySua = Carbon::now();
+        $row->NguoiSuaId = auth()->id() ? (int) auth()->id() : null;
+        $row->save();
+
+        return response()->json([
+            'ok' => true,
+            'url' => route('tuyensinh.cshv.danh-sach.anh', ['id' => $row->Id, 'v' => time()]),
+        ]);
+    }
+
+    public function xemAnh(int $id): BinaryFileResponse
+    {
+        $row = ChamSocHocVien::query()->findOrFail($id);
+        $ten = basename((string) ($row->anh_the ?? ''));
+        $path = storage_path('app/cham-soc-hoc-vien/'.$ten);
+        abort_unless($ten !== '' && is_file($path), 404);
+
+        return response()->file($path, [
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 
     public function logs(int $id): JsonResponse
@@ -642,6 +689,17 @@ class ChamSocHocVienController extends Controller
         });
 
         return $query;
+    }
+
+    /** Sắp theo tên (từ cuối) rồi họ đệm — thứ tự ABC tiếng Việt. */
+    private function sapXepTheoTenViet(Builder $query): void
+    {
+        $ten = "CASE WHEN NULLIF(LTRIM(RTRIM(HoTen)), '') IS NULL THEN N'zzz'
+            WHEN CHARINDEX(N' ', LTRIM(RTRIM(HoTen))) = 0 THEN LTRIM(RTRIM(HoTen))
+            ELSE RIGHT(LTRIM(RTRIM(HoTen)), CHARINDEX(N' ', REVERSE(LTRIM(RTRIM(HoTen))) + N' ') - 1)
+        END";
+        $query->orderByRaw($ten.' COLLATE Vietnamese_100_CI_AI')
+            ->orderByRaw('HoTen COLLATE Vietnamese_100_CI_AI');
     }
 
     private function choPhepSuaTheoPhanCong(ChamSocHocVien $row): bool

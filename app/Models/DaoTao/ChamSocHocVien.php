@@ -68,6 +68,7 @@ class ChamSocHocVien extends Model
         'TrangThaiMoiHV',
         'TrangThaiHoSo',
         'GhiChu',
+        'anh_the',
         'NgayCapNhat',
         'NguoiTaoId',
         'NguoiSuaId',

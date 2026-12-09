@@ -12,6 +12,32 @@
     .cshv-table tbody tr.cshv-hs-thieu > td { background-color: #fff8e1; }
     .cshv-table tbody tr.cshv-hs-rut > td { background-color: #ffebee; }
     .cshv-table .cshv-btn-log { padding: .1rem .35rem; line-height: 1.2; font-size: .75rem; }
+    .cshv-ngay-khoa { line-height: 1.25; }
+    .cshv-ngay-khoa .dong-2 { font-size: .78rem; color: #495057; }
+    .cshv-anh {
+        width: 45px; height: 60px; object-fit: cover; border: 1px solid #ced4da;
+        background: #f8f9fa; display: block; border-radius: 2px;
+    }
+    .cshv-anh-trong {
+        width: 45px; height: 60px; border: 1px dashed #adb5bd; border-radius: 2px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: .65rem; color: #6c757d; background: #f8f9fa; text-align: center; line-height: 1.1;
+    }
+    .cshv-anh-wrap { width: 45px; }
+    .cshv-anh-wrap input[type=file] { display: none; }
+    .cshv-anh-mo {
+        padding: 0; border: 0; background: transparent; cursor: pointer; display: block;
+    }
+    .cshv-anh-mo:focus { outline: 2px solid #6c9bd2; outline-offset: 1px; }
+    .cshv-anh-lon {
+        width: 240px; height: 320px; object-fit: contain; background: #f8f9fa;
+        border: 1px solid #dee2e6; border-radius: 2px;
+    }
+    .cshv-anh-modal-trong {
+        width: 240px; height: 320px; margin: 0 auto; border: 1px dashed #adb5bd;
+        display: flex; align-items: center; justify-content: center;
+        color: #6c757d; background: #f8f9fa;
+    }
     #cshv-log-modal .cshv-log-tomtat dt { font-weight: 600; }
     #cshv-log-modal .cshv-log-tomtat dd { margin-bottom: .5rem; }
 </style>
@@ -79,8 +105,8 @@
                     <thead class="thead-light">
                         <tr>
                             <th>#</th>
-                            <th>Ngày</th>
-                            <th>Hạng / Khóa</th>
+                            <th>Ngày · Hạng / Khóa</th>
+                            <th>Ảnh</th>
                             <th class="col-ten">Họ tên / CCCD</th>
                             <th>SĐT / Ngày sinh</th>
                             <th>Tuyển sinh</th>
@@ -104,14 +130,27 @@
                                 data-id="{{ $row->Id }}"
                                 data-ten="{{ $row->HoTen }}"
                                 data-url="{{ route('tuyensinh.cshv.danh-sach.update', $row->Id) }}"
-                                data-log-url="{{ route('tuyensinh.cshv.danh-sach.logs', $row->Id) }}">
+                                data-log-url="{{ route('tuyensinh.cshv.danh-sach.logs', $row->Id) }}"
+                                data-anh-url="{{ route('tuyensinh.cshv.danh-sach.anh.store', $row->Id) }}">
                                 <td class="text-muted">{{ $items->firstItem() + $loop->index }}</td>
-                                <td>{{ $row->Ngay?->format('d/m/Y') ?? '—' }}</td>
-                                <td>
+                                <td class="cshv-ngay-khoa">
+                                    <div>{{ $row->Ngay?->format('d/m/Y') ?? '—' }}</div>
                                     @php
                                         $hangKhoa = collect([$row->Hang, $row->Khoa])->filter(fn ($v) => filled($v))->implode(' / ');
                                     @endphp
-                                    {{ $hangKhoa !== '' ? $hangKhoa : '—' }}
+                                    <div class="dong-2">{{ $hangKhoa !== '' ? $hangKhoa : '—' }}</div>
+                                </td>
+                                <td>
+                                    <div class="cshv-anh-wrap">
+                                        <button type="button" class="cshv-anh-mo" title="Xem ảnh thẻ">
+                                            @if (filled($row->anh_the))
+                                                <img class="cshv-anh" src="{{ route('tuyensinh.cshv.danh-sach.anh', $row->Id) }}" alt="Ảnh thẻ {{ $row->HoTen }}">
+                                            @else
+                                                <div class="cshv-anh-trong">3×4</div>
+                                            @endif
+                                        </button>
+                                        <input type="file" class="cshv-anh-file" accept="image/jpeg,image/png,image/webp">
+                                    </div>
                                 </td>
                                 <td class="col-ten">
                                     <strong>{{ $row->HoTen ?: '—' }}</strong>
@@ -160,6 +199,25 @@
             </div>
 
             {{ $items->links() }}
+        </div>
+    </div>
+
+    <div class="modal fade" id="cshv-anh-modal" tabindex="-1" role="dialog" aria-labelledby="cshv-anh-modal-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h5 class="modal-title" id="cshv-anh-modal-title">Ảnh thẻ</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Đóng"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="cshv-anh-modal-img" class="cshv-anh-lon d-none" alt="Ảnh thẻ">
+                    <div id="cshv-anh-modal-trong" class="cshv-anh-modal-trong">Chưa có ảnh</div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-navy" id="cshv-anh-modal-tai">Tải ảnh</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Đóng</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -296,7 +354,93 @@
                 moLogModal(tr);
             });
         }
+
+        var nutAnh = tr.querySelector('.cshv-anh-mo');
+        if (nutAnh) {
+            nutAnh.addEventListener('click', function () {
+                moAnhModal(tr);
+            });
+        }
+
+        var fileAnh = tr.querySelector('.cshv-anh-file');
+        if (fileAnh) {
+            fileAnh.addEventListener('change', function () {
+                if (!fileAnh.files || !fileAnh.files[0]) return;
+                var wrap = tr.querySelector('.cshv-anh-wrap');
+                var fd = new FormData();
+                fd.append('anh', fileAnh.files[0]);
+                fetch(tr.getAttribute('data-anh-url'), {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                    body: fd
+                }).then(function (res) {
+                    return res.json().catch(function () { return {}; }).then(function (json) {
+                        if (!res.ok) throw new Error(json.message || ('Lỗi ' + res.status));
+                        var img = wrap.querySelector('img.cshv-anh');
+                        if (!img) {
+                            var trong = wrap.querySelector('.cshv-anh-trong');
+                            img = document.createElement('img');
+                            img.className = 'cshv-anh';
+                            img.alt = 'Ảnh thẻ';
+                            if (trong) trong.replaceWith(img);
+                            else {
+                                var nut = wrap.querySelector('.cshv-anh-mo');
+                                if (nut) nut.appendChild(img);
+                            }
+                        }
+                        img.src = json.url;
+                        if (anhTr === tr) ganAnhModal(json.url);
+                    });
+                }).catch(function (err) {
+                    alert(err.message || 'Tải ảnh thất bại');
+                }).finally(function () {
+                    fileAnh.value = '';
+                });
+            });
+        }
     });
+
+    var anhModal = document.getElementById('cshv-anh-modal');
+    var anhTitle = document.getElementById('cshv-anh-modal-title');
+    var anhImg = document.getElementById('cshv-anh-modal-img');
+    var anhTrong = document.getElementById('cshv-anh-modal-trong');
+    var anhTai = document.getElementById('cshv-anh-modal-tai');
+    var anhTr = null;
+
+    function ganAnhModal(src) {
+        if (!anhImg || !anhTrong) return;
+        if (src) {
+            anhImg.src = src;
+            anhImg.classList.remove('d-none');
+            anhTrong.classList.add('d-none');
+        } else {
+            anhImg.removeAttribute('src');
+            anhImg.classList.add('d-none');
+            anhTrong.classList.remove('d-none');
+        }
+    }
+
+    function moAnhModal(tr) {
+        anhTr = tr;
+        var ten = tr.getAttribute('data-ten') || '';
+        if (anhTitle) anhTitle.textContent = 'Ảnh thẻ' + (ten ? ' — ' + ten : '');
+        var img = tr.querySelector('img.cshv-anh');
+        ganAnhModal(img && img.getAttribute('src') ? img.getAttribute('src') : '');
+        if (window.jQuery && anhModal) {
+            window.jQuery(anhModal).modal('show');
+        } else if (anhModal) {
+            anhModal.classList.add('show');
+            anhModal.style.display = 'block';
+        }
+    }
+
+    if (anhTai) {
+        anhTai.addEventListener('click', function () {
+            if (!anhTr) return;
+            var file = anhTr.querySelector('.cshv-anh-file');
+            if (file) file.click();
+        });
+    }
 
     var modalEl = document.getElementById('cshv-log-modal');
     var logTitle = document.getElementById('cshv-log-modal-title');

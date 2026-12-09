@@ -552,6 +552,12 @@ Route::prefix('tuyen-sinh')->name('tuyensinh.')->group(function () {
         Route::put('/danh-sach-cham-soc/{id}', [TuyenSinhChamSocHocVienController::class, 'update'])
             ->whereNumber('id')
             ->name('danh-sach.update');
+        Route::post('/danh-sach-cham-soc/{id}/anh', [TuyenSinhChamSocHocVienController::class, 'uploadAnh'])
+            ->whereNumber('id')
+            ->name('danh-sach.anh.store');
+        Route::get('/danh-sach-cham-soc/{id}/anh', [TuyenSinhChamSocHocVienController::class, 'xemAnh'])
+            ->whereNumber('id')
+            ->name('danh-sach.anh');
     });
 });
 
