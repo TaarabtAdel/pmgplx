@@ -2,6 +2,15 @@
 
 @section('title', 'Cập nhật KPI theo ngày')
 
+@push('styles')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-datepicker@1.10.0/dist/css/bootstrap-datepicker.min.css">
+    <style>
+        .kpi-ngay-group { width: 11.5rem; }
+        .datepicker { font-size: .875rem; }
+        .datepicker table tr td, .datepicker table tr th { width: 2rem; height: 2rem; }
+    </style>
+@endpush
+
 @section('content')
     @include('DaoTao.bao-cao.kpi-tuyen-sinh.partials.nav', ['tab' => 'cap-nhat', 'nam' => $nam, 'quy' => $quy])
 
@@ -32,13 +41,18 @@
             <span class="small text-muted">Khoảng quý: {{ \Carbon\Carbon::parse($tuNgay)->format('d/m/Y') }} → {{ \Carbon\Carbon::parse($denNgay)->format('d/m/Y') }}</span>
         </div>
         <div class="card-body">
-            <form method="GET" action="{{ route('daotao.pdt.bc.kpi-tuyen-sinh.cap-nhat') }}" class="form-inline mb-3">
+            <form method="GET" id="form-chon-ngay" action="{{ route('daotao.pdt.bc.kpi-tuyen-sinh.cap-nhat') }}" class="form-inline mb-3">
                 <input type="hidden" name="nam" value="{{ $nam }}">
                 <input type="hidden" name="quy" value="{{ $quy }}">
-                <label class="mr-2 font-weight-bold" for="ngay-chon">Ngày</label>
-                <input type="date" name="ngay" id="ngay-chon" class="form-control form-control-sm mr-2"
-                       value="{{ $ngay }}" min="{{ $tuNgay }}" max="{{ $denNgay }}"
-                       onchange="this.form.submit()">
+                <label class="mr-2 font-weight-bold" for="ngay-hien">Ngày</label>
+                <div class="input-group input-group-sm kpi-ngay-group mr-2">
+                    <input type="text" id="ngay-hien" class="form-control" autocomplete="off" placeholder="dd/mm/yyyy"
+                           data-iso="{{ $ngay }}" data-min="{{ $tuNgay }}" data-max="{{ $denNgay }}">
+                    <input type="hidden" name="ngay" id="ngay-chon" value="{{ $ngay }}">
+                    <div class="input-group-append">
+                        <button type="button" class="btn btn-outline-secondary" id="ngay-mo" title="Chọn ngày">Lịch</button>
+                    </div>
+                </div>
                 <button type="submit" class="btn btn-sm btn-outline-primary">Chọn</button>
             </form>
 
@@ -99,8 +113,52 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap-datepicker@1.10.0/dist/js/bootstrap-datepicker.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap-datepicker@1.10.0/dist/locales/bootstrap-datepicker.vi.min.js"></script>
 <script>
 (function () {
+    var hien = document.getElementById('ngay-hien');
+    var an = document.getElementById('ngay-chon');
+    var form = document.getElementById('form-chon-ngay');
+    if (hien && an && window.jQuery && jQuery.fn.datepicker) {
+        function iso(d) {
+            var m = d.getMonth() + 1;
+            var day = d.getDate();
+            return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+        }
+        function tuNgay(s) {
+            var p = (s || '').split('-');
+            if (p.length !== 3) return undefined;
+            return new Date(+p[0], +p[1] - 1, +p[2]);
+        }
+        var $hien = jQuery(hien);
+        $hien.datepicker({
+            format: 'dd/mm/yyyy',
+            language: 'vi',
+            autoclose: true,
+            todayHighlight: true,
+            todayBtn: 'linked',
+            orientation: 'bottom auto',
+            startDate: tuNgay(hien.getAttribute('data-min')),
+            endDate: tuNgay(hien.getAttribute('data-max')),
+            container: 'body'
+        });
+        var goc = hien.getAttribute('data-iso') || '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(goc)) {
+            var p = goc.split('-');
+            $hien.datepicker('setDate', new Date(+p[0], +p[1] - 1, +p[2]));
+        }
+        $hien.on('changeDate', function (e) {
+            if (!e.date) return;
+            var moi = iso(e.date);
+            if (moi === an.value) return;
+            an.value = moi;
+            if (form) form.submit();
+        });
+        var mo = document.getElementById('ngay-mo');
+        if (mo) mo.addEventListener('click', function () { $hien.datepicker('show'); });
+    }
+
     var inputs = document.querySelectorAll('.o-so');
     var tongEl = document.getElementById('tong-thuc');
     function recalc() {

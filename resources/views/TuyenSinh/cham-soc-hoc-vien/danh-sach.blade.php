@@ -131,7 +131,8 @@
                                 data-ten="{{ $row->HoTen }}"
                                 data-url="{{ route('tuyensinh.cshv.danh-sach.update', $row->Id) }}"
                                 data-log-url="{{ route('tuyensinh.cshv.danh-sach.logs', $row->Id) }}"
-                                data-anh-url="{{ route('tuyensinh.cshv.danh-sach.anh.store', $row->Id) }}">
+                                data-anh-url="{{ route('tuyensinh.cshv.danh-sach.anh.store', $row->Id) }}"
+                                data-anh-xoa="{{ route('tuyensinh.cshv.danh-sach.anh.xoa', $row->Id) }}">
                                 <td class="text-muted">{{ $items->firstItem() + $loop->index }}</td>
                                 <td class="cshv-ngay-khoa">
                                     <div>{{ $row->Ngay?->format('d/m/Y') ?? '—' }}</div>
@@ -215,6 +216,7 @@
                 </div>
                 <div class="modal-footer py-2">
                     <button type="button" class="btn btn-sm btn-navy" id="cshv-anh-modal-tai">Tải ảnh</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger d-none" id="cshv-anh-modal-xoa">Xoá ảnh</button>
                     <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Đóng</button>
                 </div>
             </div>
@@ -405,6 +407,7 @@
     var anhImg = document.getElementById('cshv-anh-modal-img');
     var anhTrong = document.getElementById('cshv-anh-modal-trong');
     var anhTai = document.getElementById('cshv-anh-modal-tai');
+    var anhXoa = document.getElementById('cshv-anh-modal-xoa');
     var anhTr = null;
 
     function ganAnhModal(src) {
@@ -413,11 +416,23 @@
             anhImg.src = src;
             anhImg.classList.remove('d-none');
             anhTrong.classList.add('d-none');
+            if (anhXoa) anhXoa.classList.remove('d-none');
         } else {
             anhImg.removeAttribute('src');
             anhImg.classList.add('d-none');
             anhTrong.classList.remove('d-none');
+            if (anhXoa) anhXoa.classList.add('d-none');
         }
+    }
+
+    function xoaAnhTrenDong(tr) {
+        var wrap = tr.querySelector('.cshv-anh-wrap');
+        var img = wrap ? wrap.querySelector('img.cshv-anh') : null;
+        if (!img || !wrap) return;
+        var trong = document.createElement('div');
+        trong.className = 'cshv-anh-trong';
+        trong.textContent = '3×4';
+        img.replaceWith(trong);
     }
 
     function moAnhModal(tr) {
@@ -432,6 +447,30 @@
             anhModal.classList.add('show');
             anhModal.style.display = 'block';
         }
+    }
+
+    if (anhXoa) {
+        anhXoa.addEventListener('click', function () {
+            if (!anhTr) return;
+            var url = anhTr.getAttribute('data-anh-xoa');
+            if (!url) return;
+            if (!window.confirm('Xoá ảnh thẻ của học viên này?')) return;
+            anhXoa.disabled = true;
+            fetch(url, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+            }).then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (json) {
+                    if (!res.ok) throw new Error(json.message || ('Lỗi ' + res.status));
+                    xoaAnhTrenDong(anhTr);
+                    ganAnhModal('');
+                });
+            }).catch(function (err) {
+                alert(err.message || 'Xoá ảnh thất bại');
+            }).finally(function () {
+                anhXoa.disabled = false;
+            });
+        });
     }
 
     if (anhTai) {

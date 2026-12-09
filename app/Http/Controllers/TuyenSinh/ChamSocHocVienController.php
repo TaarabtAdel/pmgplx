@@ -523,15 +523,31 @@ class ChamSocHocVienController extends Controller
         if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
             $ext = 'jpg';
         }
+        $cccd = preg_replace('/[^0-9A-Za-z]/', '', (string) $row->CCCD) ?? '';
+        if ($cccd === '') {
+            return response()->json([
+                'message' => 'Học viên chưa có CCCD, không lưu được ảnh.',
+            ], 422);
+        }
+
         $dir = storage_path('app/cham-soc-hoc-vien');
         if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
-        $ten = $row->Id.'.'.$ext;
+        $ten = $cccd.'.'.$ext;
+        $tenCu = basename((string) ($row->anh_the ?? ''));
         foreach (glob($dir.'/'.$row->Id.'.*') ?: [] as $cu) {
             if (is_file($cu)) {
                 @unlink($cu);
             }
+        }
+        foreach (glob($dir.'/'.$cccd.'.*') ?: [] as $cu) {
+            if (is_file($cu)) {
+                @unlink($cu);
+            }
+        }
+        if ($tenCu !== '' && $tenCu !== $ten) {
+            $this->xoaFileAnhNeuKhongDung($tenCu, $row->Id);
         }
         $file->move($dir, $ten);
 
@@ -544,6 +560,43 @@ class ChamSocHocVienController extends Controller
             'ok' => true,
             'url' => route('tuyensinh.cshv.danh-sach.anh', ['id' => $row->Id, 'v' => time()]),
         ]);
+    }
+
+    public function xoaAnh(int $id): JsonResponse
+    {
+        abort_unless(ChamSocHocVienBoTro::bangSanSang(), 503);
+
+        $row = ChamSocHocVien::query()->findOrFail($id);
+        $ten = basename((string) ($row->anh_the ?? ''));
+        $row->anh_the = null;
+        $row->NgaySua = Carbon::now();
+        $row->NguoiSuaId = auth()->id() ? (int) auth()->id() : null;
+        $row->save();
+
+        if ($ten !== '') {
+            $this->xoaFileAnhNeuKhongDung($ten, $row->Id);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function xoaFileAnhNeuKhongDung(string $ten, int $truId): void
+    {
+        $ten = basename($ten);
+        if ($ten === '' || $ten === '.' || $ten === '..') {
+            return;
+        }
+        $conDung = ChamSocHocVien::query()
+            ->where('anh_the', $ten)
+            ->where('Id', '!=', $truId)
+            ->exists();
+        if ($conDung) {
+            return;
+        }
+        $path = storage_path('app/cham-soc-hoc-vien/'.$ten);
+        if (is_file($path)) {
+            @unlink($path);
+        }
     }
 
     public function xemAnh(int $id): BinaryFileResponse

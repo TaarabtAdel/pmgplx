@@ -555,6 +555,9 @@ Route::prefix('tuyen-sinh')->name('tuyensinh.')->group(function () {
         Route::post('/danh-sach-cham-soc/{id}/anh', [TuyenSinhChamSocHocVienController::class, 'uploadAnh'])
             ->whereNumber('id')
             ->name('danh-sach.anh.store');
+        Route::delete('/danh-sach-cham-soc/{id}/anh', [TuyenSinhChamSocHocVienController::class, 'xoaAnh'])
+            ->whereNumber('id')
+            ->name('danh-sach.anh.xoa');
         Route::get('/danh-sach-cham-soc/{id}/anh', [TuyenSinhChamSocHocVienController::class, 'xemAnh'])
             ->whereNumber('id')
             ->name('danh-sach.anh');
