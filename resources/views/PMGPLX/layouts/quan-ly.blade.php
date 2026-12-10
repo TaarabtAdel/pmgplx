@@ -473,14 +473,23 @@
                 e.preventDefault();
             });
 
-            // Menu con nhiều tầng: không đủ chỗ bên phải thì mở sang trái.
+            // Menu con nhiều tầng: chọn bên còn chỗ; co chiều rộng nếu màn hình hẹp.
             $('.app-nav').on('mouseenter click', '.dropdown-submenu', function () {
                 var $menu = $(this).children('.dropdown-menu');
                 if (! $menu.length) {
                     return;
                 }
-                $menu.removeClass('mo-trai').css('display', 'block');
-                if ($menu[0].getBoundingClientRect().right > window.innerWidth - 8) {
+                $menu.removeClass('mo-trai').css({ display: 'block', width: '' });
+                var menuRect = $menu[0].getBoundingClientRect();
+                var parentRect = this.getBoundingClientRect();
+                var rightSpace = Math.max(0, window.innerWidth - parentRect.right - 8);
+                var leftSpace = Math.max(0, parentRect.left - 8);
+                var openLeft = menuRect.width > rightSpace && leftSpace > rightSpace;
+                var availableSpace = openLeft ? leftSpace : rightSpace;
+                if (menuRect.width > availableSpace && availableSpace > 0) {
+                    $menu.css('width', availableSpace + 'px');
+                }
+                if (openLeft) {
                     $menu.addClass('mo-trai');
                 }
                 $menu.css('display', '');
@@ -493,4 +502,3 @@
     @endisset
 </body>
 </html>
-
