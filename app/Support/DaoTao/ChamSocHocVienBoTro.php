@@ -42,21 +42,34 @@ final class ChamSocHocVienBoTro
     }
 
     /**
-     * @return array{q: string, khoa: string, hang: string, tt_moi: string, tt_hs: string}
+     * @return array{q: string, khoa: string, hang: string, tt_moi: string, tt_hs: list<string>}
      */
     public static function docBoLoc(Request $request): array
     {
+        $ttHoSo = $request->query('tt_hs', []);
+        if (is_string($ttHoSo)) {
+            $ttHoSo = $ttHoSo === '' ? [] : [$ttHoSo];
+        }
+        if (! is_array($ttHoSo)) {
+            $ttHoSo = [];
+        }
+        $ttHoSo = array_values(array_unique(array_filter(
+            $ttHoSo,
+            fn ($value): bool => is_string($value)
+                && ($value === '__empty__' || in_array($value, ChamSocHocVien::TRANG_THAI_HO_SO_CHAM_SOC, true))
+        )));
+
         return [
             'q' => trim((string) $request->query('q', '')),
             'khoa' => trim((string) $request->query('khoa', '')),
             'hang' => trim((string) $request->query('hang', '')),
             'tt_moi' => trim((string) $request->query('tt_moi', '')),
-            'tt_hs' => trim((string) $request->query('tt_hs', '')),
+            'tt_hs' => $ttHoSo,
         ];
     }
 
     /**
-     * @param  array{q: string, khoa: string, hang: string, tt_moi: string, tt_hs: string}  $filters
+     * @param  array{q: string, khoa: string, hang: string, tt_moi: string, tt_hs: list<string>}  $filters
      */
     public static function queryTheoBoLoc(array $filters): Builder
     {
@@ -85,13 +98,23 @@ final class ChamSocHocVienBoTro
                 $query->where('TrangThaiMoiHV', $filters['tt_moi']);
             }
         }
-        if ($filters['tt_hs'] !== '') {
-            if ($filters['tt_hs'] === '__empty__') {
+        if ($filters['tt_hs'] !== []) {
+            $trangThaiHoSo = $filters['tt_hs'];
+            $coTrangThaiTrong = in_array('__empty__', $trangThaiHoSo, true);
+            $trangThaiHoSo = array_values(array_filter($trangThaiHoSo, fn (string $value): bool => $value !== '__empty__'));
+
+            if ($coTrangThaiTrong && $trangThaiHoSo !== []) {
+                $query->where(function ($w) use ($trangThaiHoSo): void {
+                    $w->whereNull('TrangThaiHoSo')
+                        ->orWhere('TrangThaiHoSo', '')
+                        ->orWhereIn('TrangThaiHoSo', $trangThaiHoSo);
+                });
+            } elseif ($coTrangThaiTrong) {
                 $query->where(function ($w): void {
                     $w->whereNull('TrangThaiHoSo')->orWhere('TrangThaiHoSo', '');
                 });
             } else {
-                $query->where('TrangThaiHoSo', $filters['tt_hs']);
+                $query->whereIn('TrangThaiHoSo', $trangThaiHoSo);
             }
         }
 
@@ -170,7 +193,7 @@ final class ChamSocHocVienBoTro
     }
 
     /**
-     * @param  array{q: string, khoa: string, hang: string, tt_moi: string, tt_hs: string}  $filters
+     * @param  array{q: string, khoa: string, hang: string, tt_moi: string, tt_hs: list<string>}  $filters
      */
     public static function moTaBoLoc(array $filters): string
     {
@@ -187,8 +210,12 @@ final class ChamSocHocVienBoTro
         if ($filters['tt_moi'] !== '') {
             $parts[] = 'TT mời: '.($filters['tt_moi'] === '__empty__' ? 'trống' : $filters['tt_moi']);
         }
-        if ($filters['tt_hs'] !== '') {
-            $parts[] = 'TT hồ sơ: '.($filters['tt_hs'] === '__empty__' ? 'trống' : $filters['tt_hs']);
+        if ($filters['tt_hs'] !== []) {
+            $trangThaiHoSo = array_map(
+                fn (string $value): string => $value === '__empty__' ? 'trống' : $value,
+                $filters['tt_hs']
+            );
+            $parts[] = 'TT hồ sơ: '.implode(', ', $trangThaiHoSo);
         }
 
         return $parts === [] ? 'tất cả' : implode(' · ', $parts);

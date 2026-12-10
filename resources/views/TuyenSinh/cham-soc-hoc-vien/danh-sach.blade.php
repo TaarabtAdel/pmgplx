@@ -82,12 +82,11 @@
                     </select>
                 </div>
                 <div class="form-group col-md-2 mb-2">
-                    <label for="tt_hs">TT hồ sơ</label>
-                    <select name="tt_hs" id="tt_hs" class="form-control form-control-sm">
-                        <option value="">— Tất cả —</option>
-                        <option value="__empty__" @selected($filters['tt_hs'] === '__empty__')>— Trống —</option>
+                    <label for="tt_hs">TT hồ sơ <span class="text-muted">(chọn nhiều)</span></label>
+                    <select name="tt_hs[]" id="tt_hs" class="form-control form-control-sm" multiple size="4">
+                        <option value="__empty__" @selected(in_array('__empty__', $filters['tt_hs'], true))>— Trống —</option>
                         @foreach ($ttHoSoOptions as $opt)
-                            <option value="{{ $opt }}" @selected($filters['tt_hs'] === $opt)>{{ $opt }}</option>
+                            <option value="{{ $opt }}" @selected(in_array($opt, $filters['tt_hs'], true))>{{ $opt }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -258,6 +257,16 @@
 
 @push('scripts')
 <script>
+(function ($) {
+    $(function () {
+        $('#tt_hs').select2({
+            width: '100%',
+            closeOnSelect: false,
+            placeholder: 'Chọn trạng thái hồ sơ...'
+        });
+    });
+})(window.jQuery);
+
 (function () {
     var csrf = document.querySelector('meta[name="csrf-token"]')
         ? document.querySelector('meta[name="csrf-token"]').getAttribute('content')

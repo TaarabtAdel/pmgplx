@@ -730,7 +730,7 @@ class ChamSocHocVienController extends Controller
     }
 
     /**
-     * @param  array{q: string, khoa: string, hang: string, tt_moi: string, tt_hs: string}  $filters
+     * @param  array{q: string, khoa: string, hang: string, tt_moi: string, tt_hs: list<string>}  $filters
      */
     private function queryDanhSachChamSoc(array $filters): Builder
     {
