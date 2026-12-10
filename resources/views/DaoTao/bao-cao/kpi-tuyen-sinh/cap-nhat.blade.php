@@ -2,15 +2,6 @@
 
 @section('title', 'Cập nhật KPI theo ngày')
 
-@push('styles')
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-datepicker@1.10.0/dist/css/bootstrap-datepicker.min.css">
-    <style>
-        .kpi-ngay-group { width: 11.5rem; }
-        .datepicker { font-size: .875rem; }
-        .datepicker table tr td, .datepicker table tr th { width: 2rem; height: 2rem; }
-    </style>
-@endpush
-
 @section('content')
     @include('DaoTao.bao-cao.kpi-tuyen-sinh.partials.nav', ['tab' => 'cap-nhat', 'nam' => $nam, 'quy' => $quy])
 
@@ -41,18 +32,13 @@
             <span class="small text-muted">Khoảng quý: {{ \Carbon\Carbon::parse($tuNgay)->format('d/m/Y') }} → {{ \Carbon\Carbon::parse($denNgay)->format('d/m/Y') }}</span>
         </div>
         <div class="card-body">
-            <form method="GET" id="form-chon-ngay" action="{{ route('daotao.pdt.bc.kpi-tuyen-sinh.cap-nhat') }}" class="form-inline mb-3">
+            <form method="GET" action="{{ route('daotao.pdt.bc.kpi-tuyen-sinh.cap-nhat') }}" class="form-inline mb-3">
                 <input type="hidden" name="nam" value="{{ $nam }}">
                 <input type="hidden" name="quy" value="{{ $quy }}">
-                <label class="mr-2 font-weight-bold" for="ngay-hien">Ngày</label>
-                <div class="input-group input-group-sm kpi-ngay-group mr-2">
-                    <input type="text" id="ngay-hien" class="form-control" autocomplete="off" placeholder="dd/mm/yyyy"
-                           data-iso="{{ $ngay }}" data-min="{{ $tuNgay }}" data-max="{{ $denNgay }}">
-                    <input type="hidden" name="ngay" id="ngay-chon" value="{{ $ngay }}">
-                    <div class="input-group-append">
-                        <button type="button" class="btn btn-outline-secondary" id="ngay-mo" title="Chọn ngày">Lịch</button>
-                    </div>
-                </div>
+                <label class="mr-2 font-weight-bold" for="ngay-chon">Ngày</label>
+                <input type="date" name="ngay" id="ngay-chon" class="form-control form-control-sm mr-2"
+                       value="{{ $ngay }}" min="{{ $tuNgay }}" max="{{ $denNgay }}"
+                       onchange="this.form.submit()">
                 <button type="submit" class="btn btn-sm btn-outline-primary">Chọn</button>
             </form>
 

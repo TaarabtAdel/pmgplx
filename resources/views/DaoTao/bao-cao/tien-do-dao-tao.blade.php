@@ -146,6 +146,7 @@
         <h6>Gợi ý vận hành</h6>
         <ul>
             <li>Báo cáo <strong>tính lại mỗi lần mở</strong> — không lưu lịch «Dự kiến …» cũ trong hệ thống; mỗi lần xem là kết quả mới từ PMGPLX + cấu hình.</li>
+            <li>Tên tạm của từng dòng <strong>Dự kiến</strong> được lưu trong MANHLINH theo năm, loại khoá và thứ tự trong chuỗi; thay đổi lịch có thể làm thay đổi dòng mà thứ tự đó đại diện.</li>
             <li>Khi đã mở khoá trên <strong>PMGPLX → Quản lý khoá học</strong>, khoá đó hiển thị <strong>Thực tế</strong>; các dòng <strong>Dự kiến</strong> là các khoá <em>tiếp theo</em> trong chuỗi (ngày lấy từ tốt nghiệp thực tế + công thức loại khoá).</li>
             <li>Khoá thực tế lệch chuỗi (25 người, đêm, sàn 60…): bấm gán <strong>Loại khoá</strong> trên dòng thực tế cho khớp cấu hình «Loại khoá dự kiến».</li>
             <li>Sau khi cập nhật PMGPLX hoặc sửa cấu hình (loại khoá, tăng/giảm GV, ngày nghỉ): <strong>tải lại trang</strong> để xem tiến độ mới.</li>
@@ -189,7 +190,7 @@
                 <div class="form-row align-items-end">
                     <div class="form-group col-md-2">
                         <label for="nam">Năm</label>
-                        <select class="form-control form-control-sm" id="nam" name="nam" onchange="document.getElementById('ngay_xem').value = this.value + '-12-31'">
+                        <select class="form-control form-control-sm" id="nam" name="nam">
                             @foreach ($namOptions as $option)
                                 <option value="{{ $option }}" @selected($option === $nam)>{{ $option }}</option>
                             @endforeach
@@ -265,7 +266,24 @@
                             <tr class="{{ $k['nguon'] === 'du_kien' ? 'du-kien' : '' }}">
                                 <td class="text-center">{{ $index + 1 }}</td>
                                 <td @class(['khoa' => true, 'hang' => ! $mauLoai, 'hang-'.$k['hang'] => ! $mauLoai])
-                                    @if ($mauLoai) style="background-color: {{ $mauLoai }}" @endif>{{ $k['ten'] }}</td>
+                                    @if ($mauLoai) style="background-color: {{ $mauLoai }}" @endif>
+                                    {{ $k['ten'] }}
+                                    @if ($k['nguon'] === 'du_kien')
+                                        <button type="button" class="btn btn-link btn-sm p-0 ml-1 text-reset btn-ten-khoa-tam"
+                                                title="Gán tên tạm cho khoá dự kiến"
+                                                data-toggle="modal" data-target="#modal-ten-khoa-tam"
+                                                data-nam="{{ $nam }}"
+                                                data-loai-khoa-id="{{ $k['loai_khoa_id'] }}"
+                                                data-thu-tu="{{ $k['thu_tu_du_kien'] }}"
+                                                data-ten="{{ ! empty($k['ten_khoa_tam']) ? $k['ten'] : '' }}"
+                                                data-ten-tu-dong="Dự kiến {{ $k['loai_khoa'] }} ({{ $k['thu_tu_du_kien'] }})">
+                                            <span aria-hidden="true">&#9998;</span>
+                                        </button>
+                                        @if (! empty($k['ten_khoa_tam']))
+                                            <div><span class="badge badge-light border font-weight-normal">tên tạm</span></div>
+                                        @endif
+                                    @endif
+                                </td>
                                 <td @class(['hang' => ! $mauLoai, 'hang-'.$k['hang'] => ! $mauLoai])
                                     @if ($mauLoai) style="background-color: {{ $mauLoai }}" @endif>
                                     @if ($k['nguon'] === 'thuc_te')
@@ -329,6 +347,35 @@
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+
+            <div class="modal fade" id="modal-ten-khoa-tam" tabindex="-1" role="dialog" aria-labelledby="modal-ten-khoa-tam-tieu-de" aria-hidden="true">
+                <div class="modal-dialog" role="document">
+                    <form method="POST" action="{{ route('daotao.pdt.bc.tien-do-dao-tao.ten-khoa-tam.store') }}" class="modal-content" id="frm-ten-khoa-tam">
+                        @csrf
+                        <input type="hidden" name="nam" value="{{ old('nam') }}">
+                        <input type="hidden" name="loai_khoa_id" value="{{ old('loai_khoa_id') }}">
+                        <input type="hidden" name="thu_tu_du_kien" value="{{ old('thu_tu_du_kien') }}">
+                        <div class="modal-header">
+                            <h6 class="modal-title" id="modal-ten-khoa-tam-tieu-de">Gán tên tạm cho khoá dự kiến</h6>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Đóng"><span aria-hidden="true">&times;</span></button>
+                        </div>
+                        <div class="modal-body">
+                            <label for="ten-khoa-tam">Tên hiển thị trong cột KHÓA</label>
+                            <input type="text" name="ten_khoa_tam" id="ten-khoa-tam" class="form-control form-control-sm"
+                                   maxlength="100" value="{{ old('ten_khoa_tam') }}">
+                            @error('ten_khoa_tam')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                            <div class="small text-muted mt-2">Để trống tên rồi lưu để khôi phục tên dự kiến tự động.</div>
+                            <div class="small text-muted" data-ten-tu-dong></div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-sm btn-light" data-dismiss="modal">Huỷ</button>
+                            <button type="submit" class="btn btn-sm btn-primary">Lưu tên</button>
+                        </div>
+                    </form>
+                </div>
             </div>
 
             <h6 class="section-title mt-4 mb-2">Tổng hợp khai giảng năm {{ $nam }} theo hạng</h6>
@@ -781,6 +828,29 @@
                 alert('Chọn ít nhất một khoá.');
             }
         });
+    })(jQuery);
+
+    (function ($) {
+        const modal = document.getElementById('modal-ten-khoa-tam');
+        if (!modal) {
+            return;
+        }
+
+        const form = document.getElementById('frm-ten-khoa-tam');
+        const input = form.querySelector('[name="ten_khoa_tam"]');
+        const tenTuDong = modal.querySelector('[data-ten-tu-dong]');
+        $(document).on('click', '.btn-ten-khoa-tam', function () {
+            const data = this.dataset;
+            form.querySelector('[name="nam"]').value = data.nam;
+            form.querySelector('[name="loai_khoa_id"]').value = data.loaiKhoaId;
+            form.querySelector('[name="thu_tu_du_kien"]').value = data.thuTu;
+            input.value = data.ten;
+            tenTuDong.textContent = 'Tên tự động: ' + data.tenTuDong;
+        });
+        $(modal).on('shown.bs.modal', () => input.focus());
+        @if ($errors->has('ten_khoa_tam'))
+            $(function () { $('#modal-ten-khoa-tam').modal('show'); });
+        @endif
     })(jQuery);
 
     (function () {

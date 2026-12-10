@@ -20,4 +20,8 @@
         <a class="nav-link {{ ($tab ?? '') === 'thong-ke' ? 'active font-weight-bold' : '' }}"
            href="{{ route('daotao.pdt.bc.kpi-tuyen-sinh.thong-ke', $q) }}">Thống kê</a>
     </li>
+    <li class="nav-item">
+        <a class="nav-link {{ ($tab ?? '') === 'xep-hang' ? 'active font-weight-bold' : '' }}"
+           href="{{ route('daotao.pdt.bc.kpi-tuyen-sinh.xep-hang') }}">Xếp hạng</a>
+    </li>
 </ul>

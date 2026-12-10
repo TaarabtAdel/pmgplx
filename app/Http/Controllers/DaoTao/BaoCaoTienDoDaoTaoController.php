@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DaoTao\TienDoDuKienLoaiKhoa;
 use App\Models\DaoTao\TienDoDuKienNgayNghi;
 use App\Models\DaoTao\TienDoDuKienTangXe;
+use App\Models\DaoTao\TienDoDuKienTenKhoaTam;
 use App\Models\DaoTao\TienDoThucTeLoaiKhoa;
 use App\Support\DaoTao\TienDoDaoTaoNam;
 use Carbon\Carbon;
@@ -31,13 +32,30 @@ class BaoCaoTienDoDaoTaoController extends Controller
             $nam = $namHienTai;
         }
 
+        $ngayXemMacDinh = Carbon::today();
         try {
-            $ngayXem = Carbon::parse((string) $request->input('ngay_xem', "{$nam}-12-31"))->startOfDay();
+            $ngayXem = Carbon::parse((string) $request->input('ngay_xem', $ngayXemMacDinh->toDateString()))->startOfDay();
         } catch (\Throwable) {
-            $ngayXem = Carbon::create($nam, 12, 31)->startOfDay();
+            $ngayXem = $ngayXemMacDinh->copy()->startOfDay();
         }
 
         $tienDo = (new TienDoDaoTaoNam($nam))->lap();
+        $tenKhoaTam = TienDoDuKienTenKhoaTam::query()
+            ->where('Nam', $nam)
+            ->get()
+            ->keyBy(fn (TienDoDuKienTenKhoaTam $item): string => $item->LoaiKhoaId.'|'.$item->ThuTuDuKien);
+        foreach ($tienDo['khoa'] as &$khoaRow) {
+            if ($khoaRow['nguon'] !== 'du_kien' || $khoaRow['thu_tu_du_kien'] === null) {
+                continue;
+            }
+
+            $key = $khoaRow['loai_khoa_id'].'|'.$khoaRow['thu_tu_du_kien'];
+            if ($tenKhoaTam->has($key)) {
+                $khoaRow['ten'] = (string) $tenKhoaTam->get($key)->TenKhoaTam;
+                $khoaRow['ten_khoa_tam'] = true;
+            }
+        }
+        unset($khoaRow);
 
         return view('DaoTao.bao-cao.tien-do-dao-tao', [
             'nam' => $nam,
@@ -54,6 +72,51 @@ class BaoCaoTienDoDaoTaoController extends Controller
             'nhanHang' => TienDoDaoTaoNam::NHAN_HANG,
             'macDinhTheoHang' => self::MAC_DINH_THEO_HANG,
         ]);
+    }
+
+    public function storeTenKhoaTam(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nam' => ['required', 'integer', 'between:2020,'.((int) now()->year + 5)],
+            'loai_khoa_id' => ['required', 'integer', 'min:1'],
+            'thu_tu_du_kien' => ['required', 'integer', 'min:1'],
+            'ten_khoa_tam' => ['nullable', 'string', 'max:100'],
+        ], [
+            'ten_khoa_tam.max' => 'Tên tạm không được dài quá 100 ký tự.',
+        ]);
+
+        $nam = (int) $validated['nam'];
+        $loaiKhoaId = (int) $validated['loai_khoa_id'];
+        $thuTuDuKien = (int) $validated['thu_tu_du_kien'];
+        $rowExists = collect((new TienDoDaoTaoNam($nam))->lap()['khoa'])
+            ->contains(fn (array $khoa): bool => $khoa['nguon'] === 'du_kien'
+                && $khoa['loai_khoa_id'] === $loaiKhoaId
+                && $khoa['thu_tu_du_kien'] === $thuTuDuKien);
+
+        if (! $rowExists) {
+            return back()->with('error', 'Khoá dự kiến đã thay đổi. Tải lại báo cáo rồi thử lại.');
+        }
+
+        $ten = trim((string) ($validated['ten_khoa_tam'] ?? ''));
+        $key = [
+            'Nam' => $nam,
+            'LoaiKhoaId' => $loaiKhoaId,
+            'ThuTuDuKien' => $thuTuDuKien,
+        ];
+
+        if ($ten === '') {
+            TienDoDuKienTenKhoaTam::query()->where($key)->delete();
+
+            return back()->with('success', 'Đã xoá tên tạm; tên khoá dự kiến được khôi phục.');
+        }
+
+        $tenKhoa = TienDoDuKienTenKhoaTam::query()->firstOrNew($key);
+        $tenKhoa->TenKhoaTam = $ten;
+        $tenKhoa->NgayTao ??= now();
+        $tenKhoa->NgayCapNhat = now();
+        $tenKhoa->save();
+
+        return back()->with('success', 'Đã lưu tên tạm cho khoá dự kiến.');
     }
 
     public function storeLoaiKhoa(Request $request): RedirectResponse

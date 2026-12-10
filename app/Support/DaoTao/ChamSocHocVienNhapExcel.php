@@ -53,7 +53,7 @@ final class ChamSocHocVienNhapExcel
         $resetMoi = 0;
         $loi = [];
         $now = Carbon::now();
-        /** @var array<string, array<string, true>> Khoa => [CCCD => true] */
+        /** @var array<string, array<string, string>> Khoa => [prefixed CCCD key => CCCD] */
         $cccdTheoKhoa = [];
 
         try {
@@ -106,7 +106,7 @@ final class ChamSocHocVienNhapExcel
 
                         $khoa = (string) ($payload['Khoa'] ?? '');
                         if ($khoa !== '') {
-                            $cccdTheoKhoa[$khoa][$cccd] = true;
+                            $cccdTheoKhoa[$khoa]['cccd:'.$cccd] = $cccd;
                         }
 
                         $row = ChamSocHocVien::query()->where('CCCD', $cccd)->first();
@@ -165,7 +165,7 @@ final class ChamSocHocVienNhapExcel
     /**
      * HV đang «Rút» thuộc khoá có trong file nhưng CCCD không còn trên file → «Đã rút».
      *
-     * @param  array<string, array<string, true>>  $cccdTheoKhoa
+     * @param  array<string, array<string, string>>  $cccdTheoKhoa
      */
     private static function danhDauDaRut(array $cccdTheoKhoa, ?int $nguoiId, Carbon $now): int
     {
@@ -176,7 +176,7 @@ final class ChamSocHocVienNhapExcel
         $tenNguoi = self::tenNguoiCapNhat($nguoiId);
         $count = 0;
         foreach ($cccdTheoKhoa as $khoa => $cccdMap) {
-            $cccds = array_keys($cccdMap);
+            $cccds = array_values($cccdMap);
             $query = ChamSocHocVien::query()
                 ->where('Khoa', $khoa)
                 ->where('TrangThaiHoSo', ChamSocHocVien::TRANG_THAI_HO_SO_RUT);

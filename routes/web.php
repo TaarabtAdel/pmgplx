@@ -1,55 +1,49 @@
 <?php
 
-use App\Http\Controllers\DaoTao\Dat\DoPhienAnhController;
-use App\Http\Controllers\DaoTao\Dat\DoPhienTuyenDuongController;
-use App\Http\Controllers\DaoTao\Dat\DoPhienVoiLichXeController;
+use App\Http\Controllers\DaoTao\BaoCaoHocVienTheoDiaPhuongController;
+use App\Http\Controllers\DaoTao\BaoCaoLuuLuongDaoTaoController as DaoTaoBaoCaoLuuLuongDaoTaoController;
+use App\Http\Controllers\DaoTao\BaoCaoTienDoDaoTaoController;
+use App\Http\Controllers\DaoTao\CapNhatGPLXHocVienController;
+use App\Http\Controllers\DaoTao\DanhSachPhanCongDaoTaoController;
+use App\Http\Controllers\DaoTao\DanhSachPhanCongTuLichController;
+use App\Http\Controllers\DaoTao\DanhSachPhanCongTuLichTongHopController;
 use App\Http\Controllers\DaoTao\Dat\DanhSachDatDSPhienController;
 use App\Http\Controllers\DaoTao\Dat\DanhSachPhanCongHocVienController;
-use App\Http\Controllers\DaoTao\Dat\GiaoVienDayThayController;
-use App\Http\Controllers\DaoTao\Dat\XeDayThayController;
 use App\Http\Controllers\DaoTao\Dat\DieuKienCanhBaoController;
 use App\Http\Controllers\DaoTao\Dat\DieuKienDatController;
 use App\Http\Controllers\DaoTao\Dat\DieuKienDoPhienController;
+use App\Http\Controllers\DaoTao\Dat\DoPhienAnhController;
+use App\Http\Controllers\DaoTao\Dat\DoPhienTuyenDuongController;
+use App\Http\Controllers\DaoTao\Dat\DoPhienVoiLichXeController;
+use App\Http\Controllers\DaoTao\Dat\GiaoVienDayThayController;
 use App\Http\Controllers\DaoTao\Dat\NhapFileDatDSPhienController;
 use App\Http\Controllers\DaoTao\Dat\NhapFileKetQuaCucController;
 use App\Http\Controllers\DaoTao\Dat\NhapFilePhanCongHocVienController;
 use App\Http\Controllers\DaoTao\Dat\PhanLoaiPhienController;
 use App\Http\Controllers\DaoTao\Dat\TheoDoiDatController;
 use App\Http\Controllers\DaoTao\Dat\TongHopDatHocVienController;
-use App\Http\Controllers\DaoTao\BaoCaoHocVienTheoDiaPhuongController;
-use App\Http\Controllers\DaoTao\BaoCaoLuuLuongDaoTaoController as DaoTaoBaoCaoLuuLuongDaoTaoController;
-use App\Http\Controllers\DaoTao\BaoCaoTienDoDaoTaoController;
-use App\Http\Controllers\DaoTao\ThuTienHocVienController;
-use App\Http\Controllers\TuyenSinh\ChamSocHocVienController as TuyenSinhChamSocHocVienController;
-use App\Http\Controllers\DaoTao\CapNhatGPLXHocVienController;
+use App\Http\Controllers\DaoTao\Dat\XeDayThayController;
 use App\Http\Controllers\DaoTao\KpiTuyenSinhController;
-use App\Http\Controllers\DaoTao\DanhSachPhanCongDaoTaoController;
-use App\Http\Controllers\DaoTao\DanhSachPhanCongTuLichController;
-use App\Http\Controllers\DaoTao\DanhSachPhanCongTuLichTongHopController;
+use App\Http\Controllers\DaoTao\KpiTuyenSinhXepHangController;
 use App\Http\Controllers\DaoTao\NhapFileInBangTenController;
-use App\Http\Controllers\DaoTao\NhapFileSoPhanCongGiaoVienController;
 use App\Http\Controllers\DaoTao\NhapFileSdtSaleHocVienController;
+use App\Http\Controllers\DaoTao\NhapFileSoPhanCongGiaoVienController;
 use App\Http\Controllers\DaoTao\NhapFileTienDoDaoTaoController;
 use App\Http\Controllers\DaoTao\NhapKetQuaDaoTaoController;
 use App\Http\Controllers\DaoTao\NhapKetQuaSatHachController;
 use App\Http\Controllers\DaoTao\NhapKetQuaTotNghiepBanCuController;
 use App\Http\Controllers\DaoTao\NhapXmlBienBanTongHopController;
+use App\Http\Controllers\DaoTao\ThuTienHocVienController;
 use App\Http\Controllers\HeThong\NguoiDungController;
 use App\Http\Controllers\HeThong\PhanQuyenController;
 use App\Http\Controllers\HeThong\VaiTroController;
 use App\Http\Controllers\NhanSu\NhanSuController;
-use App\Http\Controllers\PMGPLX\DanhSachGiaoVienController;
-use App\Http\Controllers\PMGPLX\DanhSachKhoaHocController;
-use App\Http\Controllers\PMGPLX\DanhSachHocVienController;
-use App\Http\Controllers\PMGPLX\DoThongTinHocVienController;
 use App\Http\Controllers\PMGPLX\DanhSachLichGiaoVienController;
+use App\Http\Controllers\PMGPLX\DanhSachLichXeTapController;
 use App\Http\Controllers\PMGPLX\DoTrongLichGiaoVienController;
 use App\Http\Controllers\PMGPLX\DoTrungLichGiaoVienController;
-use App\Http\Controllers\PMGPLX\DanhSachLichXeTapController;
-use App\Http\Controllers\PMGPLX\DanhSachXeController;
-use App\Http\Controllers\PMGPLX\NhapHocVienTuFileController;
-use App\Http\Controllers\PMGPLX\NhapLichThayTheTuFileController;
 use App\Http\Controllers\PMGPLX\GanGiaoVienXeKhoaController;
+use App\Http\Controllers\PMGPLX\NhapLichThayTheTuFileController;
 use App\Http\Controllers\PMGPLX\NhapLichTuFileController;
 use App\Http\Controllers\PMGPLX\TaoLichDayLyThuyetController;
 use App\Http\Controllers\PMGPLX\TaoLichTapHangLoatController;
@@ -58,6 +52,7 @@ use App\Http\Controllers\TrangChuController;
 use App\Http\Controllers\TrungTam\DanhSachGiaoVienController as TrungTamDanhSachGiaoVienController;
 use App\Http\Controllers\TrungTam\DanhSachXeTapLaiController as TrungTamDanhSachXeTapLaiController;
 use App\Http\Controllers\TrungTam\GopGiaoVienController;
+use App\Http\Controllers\TuyenSinh\ChamSocHocVienController as TuyenSinhChamSocHocVienController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [TrangChuController::class, 'index'])->name('home');
@@ -171,6 +166,8 @@ Route::prefix('daotao')->name('daotao.')->group(function () {
         ->name('pdt.bc.hoc-vien-theo-dia-phuong');
     Route::get('/phong-dao-tao/bao-cao/tien-do-dao-tao', [BaoCaoTienDoDaoTaoController::class, 'index'])
         ->name('pdt.bc.tien-do-dao-tao');
+    Route::post('/phong-dao-tao/bao-cao/tien-do-dao-tao/ten-khoa-tam', [BaoCaoTienDoDaoTaoController::class, 'storeTenKhoaTam'])
+        ->name('pdt.bc.tien-do-dao-tao.ten-khoa-tam.store');
     Route::post('/phong-dao-tao/bao-cao/tien-do-dao-tao/loai-khoa', [BaoCaoTienDoDaoTaoController::class, 'storeLoaiKhoa'])
         ->name('pdt.bc.tien-do-dao-tao.loai-khoa.store');
     Route::put('/phong-dao-tao/bao-cao/tien-do-dao-tao/loai-khoa/{id}', [BaoCaoTienDoDaoTaoController::class, 'updateLoaiKhoa'])
@@ -225,6 +222,10 @@ Route::prefix('daotao')->name('daotao.')->group(function () {
 
     Route::get('/phong-dao-tao/bao-cao/kpi-tuyen-sinh', [KpiTuyenSinhController::class, 'index'])
         ->name('pdt.bc.kpi-tuyen-sinh');
+    Route::get('/phong-dao-tao/bao-cao/kpi-tuyen-sinh/xep-hang', [KpiTuyenSinhXepHangController::class, 'index'])
+        ->name('pdt.bc.kpi-tuyen-sinh.xep-hang');
+    Route::post('/phong-dao-tao/bao-cao/kpi-tuyen-sinh/xep-hang', [KpiTuyenSinhXepHangController::class, 'store'])
+        ->name('pdt.bc.kpi-tuyen-sinh.xep-hang.store');
     Route::get('/phong-dao-tao/bao-cao/kpi-tuyen-sinh/phan-bo', [KpiTuyenSinhController::class, 'phanBo'])
         ->name('pdt.bc.kpi-tuyen-sinh.phan-bo');
     Route::post('/phong-dao-tao/bao-cao/kpi-tuyen-sinh/phan-bo', [KpiTuyenSinhController::class, 'luuPhanBo'])

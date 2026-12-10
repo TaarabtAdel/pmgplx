@@ -223,6 +223,7 @@ final class CayChucNang
                             ['khoa' => 'thu-tien', 'title' => 'Quản lý thu tiền học viên', 'route' => 'daotao.pdt.bc.thu-tien-hoc-vien', 'active' => ['daotao.pdt.bc.thu-tien-hoc-vien*']],
                             ['khoa' => 'cap-nhat-gplx', 'title' => 'Quản lý cập nhật GPLX học viên', 'route' => 'daotao.pdt.bc.cap-nhat-gplx', 'active' => ['daotao.pdt.bc.cap-nhat-gplx*']],
                             ['khoa' => 'kpi-tuyen-sinh', 'title' => 'Bảng KPI Tuyển sinh', 'route' => 'daotao.pdt.bc.kpi-tuyen-sinh', 'active' => ['daotao.pdt.bc.kpi-tuyen-sinh*']],
+                            ['khoa' => 'xep-hang-kpi-tuyen-sinh', 'title' => 'Xếp hạng KPI Tuyển sinh', 'route' => 'daotao.pdt.bc.kpi-tuyen-sinh.xep-hang', 'active' => ['daotao.pdt.bc.kpi-tuyen-sinh.xep-hang*']],
                         ],
                     ],
                     [

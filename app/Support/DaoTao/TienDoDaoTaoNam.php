@@ -497,6 +497,8 @@ final class TienDoDaoTaoNam
                 $duKien[] = [
                     'nguon' => 'du_kien',
                     'ten' => 'Dự kiến '.(string) $loai->TenLoai, // số (1)(2)… gán lại theo năm ở dưới
+                    'loai_khoa_id' => (int) $loai->Id,
+                    'thu_tu_du_kien' => null,
                     'ma_khoa_lop' => [],
                     'hang' => $hang,
                     'loai_khoa' => (string) $loai->TenLoai,
@@ -528,7 +530,8 @@ final class TienDoDaoTaoNam
             }
             $loai = (string) $k['loai_khoa'];
             $sttTheoLoai[$loai] = ($sttTheoLoai[$loai] ?? 0) + 1;
-            $k['ten'] = 'Dự kiến '.$loai.' ('.$sttTheoLoai[$loai].')';
+            $k['thu_tu_du_kien'] = $sttTheoLoai[$loai];
+            $k['ten'] = 'Dự kiến '.$loai.' ('.$k['thu_tu_du_kien'].')';
         }
         unset($k);
 
