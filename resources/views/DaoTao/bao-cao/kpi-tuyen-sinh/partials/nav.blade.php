@@ -6,7 +6,7 @@
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
         <a class="nav-link {{ ($tab ?? '') === 'tong-quan' ? 'active font-weight-bold' : '' }}"
-           href="{{ route('daotao.pdt.bc.kpi-tuyen-sinh', $q) }}">Tổng quan</a>
+           href="{{ route('daotao.pdt.bc.kpi-tuyen-sinh') }}">Tổng quan</a>
     </li>
     <li class="nav-item">
         <a class="nav-link {{ ($tab ?? '') === 'phan-bo' ? 'active font-weight-bold' : '' }}"
