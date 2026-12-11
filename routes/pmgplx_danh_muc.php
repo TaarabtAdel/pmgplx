@@ -55,8 +55,14 @@ Route::prefix('pmgplx')->name('pmgplx.')->group(function (): void {
         ->name('dm.hoc-vien.nhap-file.create');
     Route::post('/danh-muc/hoc-vien/nhap-tu-file', [NhapHocVienTuFileController::class, 'store'])
         ->name('dm.hoc-vien.nhap-file.store');
+    Route::post('/danh-muc/hoc-vien/nhap-tu-file/anh', [NhapHocVienTuFileController::class, 'convertImage'])
+        ->name('dm.hoc-vien.nhap-file.convert-image');
+    Route::post('/danh-muc/hoc-vien/nhap-tu-file/tai-thu-muc-anh', [NhapHocVienTuFileController::class, 'downloadCoursePhotos'])
+        ->name('dm.hoc-vien.nhap-file.download-course-photos');
     Route::get('/danh-muc/hoc-vien/nhap-tu-file/xem-truoc', [NhapHocVienTuFileController::class, 'preview'])
         ->name('dm.hoc-vien.nhap-file.preview');
+    Route::post('/danh-muc/hoc-vien/nhap-tu-file/xac-nhan', [NhapHocVienTuFileController::class, 'confirm'])
+        ->name('dm.hoc-vien.nhap-file.confirm');
     Route::get('/danh-muc/hoc-vien/nhap-tu-file/huy', [NhapHocVienTuFileController::class, 'cancel'])
         ->name('dm.hoc-vien.nhap-file.cancel');
 
