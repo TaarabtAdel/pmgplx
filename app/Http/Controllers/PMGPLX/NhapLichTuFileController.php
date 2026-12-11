@@ -368,6 +368,17 @@ class NhapLichTuFileController extends Controller
             return $this->submitGvChunked($request, $save);
         }
 
+        $submissionRows = $request->input('rows');
+        if (is_array($submissionRows)) {
+            foreach ($submissionRows as $index => $row) {
+                if (is_array($row)) {
+                    $submissionRows[$index]['NgayBD'] = $this->normalizeSubmissionDatetime($row['NgayBD'] ?? null);
+                    $submissionRows[$index]['NgayKT'] = $this->normalizeSubmissionDatetime($row['NgayKT'] ?? null);
+                }
+            }
+            $request->merge(['rows' => $submissionRows]);
+        }
+
         $validated = $request->validate([
             'rows' => ['required', 'array', 'min:1'],
             'rows.*.MaKH' => ['required', 'string', 'max:50'],
@@ -486,6 +497,17 @@ class NhapLichTuFileController extends Controller
 
         if ($request->filled('rows_json')) {
             return $this->submitXeChunked($request, $save);
+        }
+
+        $submissionRows = $request->input('rows');
+        if (is_array($submissionRows)) {
+            foreach ($submissionRows as $index => $row) {
+                if (is_array($row)) {
+                    $submissionRows[$index]['NgayBD'] = $this->normalizeSubmissionDatetime($row['NgayBD'] ?? null);
+                    $submissionRows[$index]['NgayKT'] = $this->normalizeSubmissionDatetime($row['NgayKT'] ?? null);
+                }
+            }
+            $request->merge(['rows' => $submissionRows]);
         }
 
         $validated = $request->validate([
@@ -1595,6 +1617,37 @@ class NhapLichTuFileController extends Controller
         return $preview;
     }
 
+    private function normalizeSubmissionDatetime(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $text = trim((string) $value);
+        if ($text === '') {
+            return null;
+        }
+
+        if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/', $text, $matches)) {
+            $day = (int) $matches[1];
+            $month = (int) $matches[2];
+            $year = (int) $matches[3];
+            $hour = isset($matches[4]) && $matches[4] !== '' ? (int) $matches[4] : 0;
+            $minute = isset($matches[5]) ? (int) $matches[5] : 0;
+            $second = isset($matches[6]) && $matches[6] !== '' ? (int) $matches[6] : 0;
+
+            if (checkdate($month, $day, $year) && $hour <= 23 && $minute <= 59 && $second <= 59) {
+                return sprintf('%04d-%02d-%02d %02d:%02d:%02d', $year, $month, $day, $hour, $minute, $second);
+            }
+        }
+
+        try {
+            return Carbon::parse($text)->format('Y-m-d H:i:s');
+        } catch (Throwable) {
+            return $text;
+        }
+    }
+
     /** @return array<string, string> */
     private function gvRowValidationMessages(): array
     {
@@ -1781,6 +1834,13 @@ class NhapLichTuFileController extends Controller
             return response()->json(['ok' => false, 'message' => 'Dữ liệu chunk không hợp lệ.'], 422);
         }
 
+        foreach ($rows as $index => $row) {
+            if (is_array($row)) {
+                $rows[$index]['NgayBD'] = $this->normalizeSubmissionDatetime($row['NgayBD'] ?? null);
+                $rows[$index]['NgayKT'] = $this->normalizeSubmissionDatetime($row['NgayKT'] ?? null);
+            }
+        }
+
         try {
             $validated = validator([
                 'rows' => $rows,
@@ -1862,6 +1922,13 @@ class NhapLichTuFileController extends Controller
 
         if (! is_array($rows)) {
             return response()->json(['ok' => false, 'message' => 'Dữ liệu chunk không hợp lệ.'], 422);
+        }
+
+        foreach ($rows as $index => $row) {
+            if (is_array($row)) {
+                $rows[$index]['NgayBD'] = $this->normalizeSubmissionDatetime($row['NgayBD'] ?? null);
+                $rows[$index]['NgayKT'] = $this->normalizeSubmissionDatetime($row['NgayKT'] ?? null);
+            }
         }
 
         try {

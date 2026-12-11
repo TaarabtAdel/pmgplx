@@ -25,8 +25,19 @@
         var time = ($wrap.find('.lich-dt-time').val() || '').trim();
         var $hidden = $wrap.find('.lich-dt-hidden');
 
-        if (date !== '' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time)) {
-            $hidden.val(date + ' ' + time + ':00');
+        var isoDate = '';
+        var isoMatch = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(date);
+        if (isoMatch) {
+            isoDate = isoMatch[1] + '-' + isoMatch[2] + '-' + isoMatch[3];
+        } else {
+            var vnMatch = /^([0-9]{1,2})\/([0-9]{1,2})\/([0-9]{4})$/.exec(date);
+            if (vnMatch) {
+                isoDate = vnMatch[3] + '-' + ('0' + vnMatch[2]).slice(-2) + '-' + ('0' + vnMatch[1]).slice(-2);
+            }
+        }
+
+        if (isoDate !== '' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time)) {
+            $hidden.val(isoDate + ' ' + time + ':00');
         } else {
             $hidden.val('');
         }
