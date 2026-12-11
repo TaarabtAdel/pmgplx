@@ -89,6 +89,7 @@ final class Jp2PhotoEncoder
             '/usr/share/color/icc/colord/sRGB.icc',
             '/usr/share/color/icc/sRGB.icc',
             '/usr/share/color/icc/ghostscript/srgb.icc',
+            'C:/Windows/System32/spool/drivers/color/sRGB Color Space Profile.icm',
         ] as $path) {
             if (is_file($path) && is_readable($path)) {
                 return $path;
