@@ -25,8 +25,8 @@ final class Jp2PhotoEncoder
         $tiffPath = $workDir.'/photo.tif';
         $candidatePath = $workDir.'/photo.jp2';
         $profiledPath = $workDir.'/photo-profile.jp2';
-        $imageMagickDir = base_path('bin/Image-Magick');
         $magickBinary = $this->resolveExecutable('magick', [
+            base_path('bin/ImageMagick/magick.exe'),
             base_path('bin/magick.exe'),
             base_path('bin/Image-Magick/magick.exe'),
         ]);
@@ -49,9 +49,7 @@ final class Jp2PhotoEncoder
                 '-type', 'TrueColor',
                 '-depth', '8',
                 'TIFF:'.$tiffPath,
-            ], null, is_dir($imageMagickDir) ? [
-                'PATH' => $imageMagickDir.PATH_SEPARATOR.(getenv('PATH') ?: ''),
-            ] : null);
+            ]);
             $resize->setTimeout(60)->mustRun();
 
             $rates = [6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 64, 80];
