@@ -25,10 +25,18 @@ final class Jp2PhotoEncoder
         $tiffPath = $workDir.'/photo.tif';
         $candidatePath = $workDir.'/photo.jp2';
         $profiledPath = $workDir.'/photo-profile.jp2';
+        $imageMagickDir = base_path('bin/Image-Magick');
+        $magickBinary = $this->resolveExecutable('magick', [
+            base_path('bin/magick.exe'),
+            base_path('bin/Image-Magick/magick.exe'),
+        ]);
+        $openJpegBinary = $this->resolveExecutable('opj_compress', [
+            base_path('bin/opj_compress.exe'),
+        ]);
 
         try {
             $resize = new Process([
-                'magick', $sourcePath,
+                $magickBinary, $sourcePath,
                 '-auto-orient',
                 '-resize', self::WIDTH.'x'.self::HEIGHT.'^',
                 '-gravity', 'center',
@@ -41,7 +49,9 @@ final class Jp2PhotoEncoder
                 '-type', 'TrueColor',
                 '-depth', '8',
                 'TIFF:'.$tiffPath,
-            ]);
+            ], null, is_dir($imageMagickDir) ? [
+                'PATH' => $imageMagickDir.PATH_SEPARATOR.(getenv('PATH') ?: ''),
+            ] : null);
             $resize->setTimeout(60)->mustRun();
 
             $rates = [6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 64, 80];
@@ -49,7 +59,7 @@ final class Jp2PhotoEncoder
                 @unlink($candidatePath);
                 @unlink($profiledPath);
                 $encode = new Process([
-                    'opj_compress',
+                    $openJpegBinary,
                     '-i', $tiffPath,
                     '-o', $candidatePath,
                     '-r', (string) $rate,
@@ -81,6 +91,18 @@ final class Jp2PhotoEncoder
             @unlink($profiledPath);
             @rmdir($workDir);
         }
+    }
+
+    /** @param list<string> $candidates */
+    private function resolveExecutable(string $command, array $candidates): string
+    {
+        foreach ($candidates as $path) {
+            if (is_file($path)) {
+                return $path;
+            }
+        }
+
+        return $command;
     }
 
     private function srgbProfilePath(): string
