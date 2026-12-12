@@ -101,7 +101,15 @@ final class DanhMucBangExcelExporter
             foreach ($columns as $i => $name) {
                 $col = self::columnLetter($i + 1);
                 $cell = $col.$dataRow;
-                $value = self::cellValue($valueAt($row, $name));
+                $rawValue = $valueAt($row, $name);
+                $value = $name === 'NgaySinh'
+                    ? NgayVn::format(
+                        $rawValue instanceof \DateTimeInterface
+                            ? $rawValue
+                            : (is_string($rawValue) ? $rawValue : null),
+                        'ddmmyyyy'
+                    )
+                    : self::cellValue($rawValue);
                 if (is_string($value) && $value !== '' && ! is_numeric($value)) {
                     $sheet->setCellValueExplicit($cell, $value, DataType::TYPE_STRING);
                 } else {

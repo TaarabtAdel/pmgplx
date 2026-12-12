@@ -534,7 +534,12 @@ class ChamSocHocVienController extends Controller
         if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
-        $ten = $cccd.'.'.$ext;
+        $hoTen = preg_replace('/\s+/u', ' ', trim((string) $row->HoTen)) ?? '';
+        $hoTen = preg_replace('/[\\\\\/:*?"<>|\x00-\x1F]/u', '-', $hoTen) ?? '';
+        $hoTen = trim($hoTen, " .-");
+        $ten = $hoTen !== ''
+            ? $cccd.' - '.$hoTen.'.'.$ext
+            : $cccd.'.'.$ext;
         $tenCu = basename((string) ($row->anh_the ?? ''));
         foreach (glob($dir.'/'.$row->Id.'.*') ?: [] as $cu) {
             if (is_file($cu)) {
@@ -542,6 +547,11 @@ class ChamSocHocVienController extends Controller
             }
         }
         foreach (glob($dir.'/'.$cccd.'.*') ?: [] as $cu) {
+            if (is_file($cu)) {
+                @unlink($cu);
+            }
+        }
+        foreach (glob($dir.'/'.$cccd.' - *.*') ?: [] as $cu) {
             if (is_file($cu)) {
                 @unlink($cu);
             }

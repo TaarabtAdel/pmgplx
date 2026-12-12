@@ -4,6 +4,7 @@ use App\Http\Controllers\DaoTao\BaoCaoHocVienTheoDiaPhuongController;
 use App\Http\Controllers\DaoTao\BaoCaoLuuLuongDaoTaoController as DaoTaoBaoCaoLuuLuongDaoTaoController;
 use App\Http\Controllers\DaoTao\BaoCaoTienDoDaoTaoController;
 use App\Http\Controllers\DaoTao\CapNhatGPLXHocVienController;
+use App\Http\Controllers\DaoTao\ChuyenDoiAnhController;
 use App\Http\Controllers\DaoTao\DanhSachPhanCongDaoTaoController;
 use App\Http\Controllers\DaoTao\DanhSachPhanCongTuLichController;
 use App\Http\Controllers\DaoTao\DanhSachPhanCongTuLichTongHopController;
@@ -250,6 +251,11 @@ Route::prefix('daotao')->name('daotao.')->group(function () {
     Route::put('/phong-dao-tao/bao-cao/cap-nhat-gplx/{gplx}', [CapNhatGPLXHocVienController::class, 'update'])
         ->whereNumber('gplx')
         ->name('pdt.bc.cap-nhat-gplx.update');
+    Route::get('/phong-dao-tao/cong-cu-nhap/chuyen-doi-anh', [ChuyenDoiAnhController::class, 'create'])
+        ->name('pdt.cong-cu-nhap.chuyen-doi-anh');
+    Route::post('/phong-dao-tao/cong-cu-nhap/chuyen-doi-anh/chuyen-doi', [ChuyenDoiAnhController::class, 'convert'])
+        ->name('pdt.cong-cu-nhap.chuyen-doi-anh.convert');
+
     Route::get('/phong-dao-tao/cong-cu-nhap/nhap-file-tien-do-dao-tao', [NhapFileTienDoDaoTaoController::class, 'create'])
         ->name('pdt.cong-cu-nhap.nhap-file-tien-do-dao-tao');
     Route::post('/phong-dao-tao/cong-cu-nhap/nhap-file-tien-do-dao-tao', [NhapFileTienDoDaoTaoController::class, 'store'])

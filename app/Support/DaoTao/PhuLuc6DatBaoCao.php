@@ -178,11 +178,13 @@ final class PhuLuc6DatBaoCao
 
             $pm = PhuLuc1DatBaoCaoHoTro::ngaySinhTheoMaHocVien($maList);
             $cccdMap = self::cccdTheoMaHocVien($maList);
+            $ketLuanMap = self::ketLuanCsdTTheoMaHocVien($maList);
 
-            uasort($theoMa, static fn ($a, $b) => strcmp(
-                (string) ($a->MaHocVien ?? ''),
-                (string) ($b->MaHocVien ?? '')
-            ));
+            uasort($theoMa, static function ($a, $b): int {
+                $tenA = trim((string) ($a->HoTenHocVien ?? ''));
+                $tenB = trim((string) ($b->HoTenHocVien ?? ''));
+                return self::soSanhHoTen($tenA, $tenB);
+            });
 
             foreach ($theoMa as $row) {
                 $ma = (string) $row->MaHocVien;
@@ -192,6 +194,7 @@ final class PhuLuc6DatBaoCao
                     'cccd' => $cccdMap[$ma] ?? '',
                     'ma_hoc_vien' => $ma,
                     'ho_ten' => trim((string) ($row->HoTenHocVien ?? '')),
+                    'ket_luan_csdT' => (int) ($ketLuanMap[$ma] ?? 0),
                     'ngay_sinh' => $pm[$ma] ?? null,
                     'hang' => HangSatHachMatch::chuanHoaHangDaoTao(
                         trim((string) ($row->LoaiKhoaHoc ?? ''))
@@ -231,6 +234,51 @@ final class PhuLuc6DatBaoCao
         }
 
         return $map;
+    }
+
+    private static function ketLuanCsdTTheoMaHocVien(array $maHocViens): array
+    {
+        if ($maHocViens === []) {
+            return [];
+        }
+
+        $map = [];
+        foreach (array_chunk($maHocViens, 400) as $chunk) {
+            $rows = \App\Models\PMGPLX\NguoiLX::query()
+                ->from('NguoiLX as n')
+                ->join('NguoiLX_HoSo as h', 'h.MaDK', '=', 'n.MaDK')
+                ->whereIn('n.MaDK', $chunk)
+                ->get(['n.MaDK', 'h.KetLuanCSDT']);
+            foreach ($rows as $row) {
+                $map[(string) $row->MaDK] = (int) ($row->KetLuanCSDT ?? 0);
+            }
+        }
+
+        return $map;
+    }
+
+    private static function soSanhHoTen(string $tenA, string $tenB): int
+    {
+        $boDau = static function (string $ten): string {
+            $ten = mb_strtolower(trim($ten), 'UTF-8');
+            $chuyen = [
+                'à'=>'a','á'=>'a','ả'=>'a','ã'=>'a','ạ'=>'a','ă'=>'a','ằ'=>'a','ắ'=>'a','ẳ'=>'a','ẵ'=>'a','ặ'=>'a','â'=>'a','ầ'=>'a','ấ'=>'a','ẩ'=>'a','ẫ'=>'a','ậ'=>'a',
+                'đ'=>'d','è'=>'e','é'=>'e','ẻ'=>'e','ẽ'=>'e','ẹ'=>'e','ê'=>'e','ề'=>'e','ế'=>'e','ể'=>'e','ễ'=>'e','ệ'=>'e',
+                'ì'=>'i','í'=>'i','ỉ'=>'i','ĩ'=>'i','ị'=>'i','ò'=>'o','ó'=>'o','ỏ'=>'o','õ'=>'o','ọ'=>'o','ô'=>'o','ồ'=>'o','ố'=>'o','ổ'=>'o','ỗ'=>'o','ộ'=>'o','ơ'=>'o','ờ'=>'o','ớ'=>'o','ở'=>'o','ỡ'=>'o','ợ'=>'o',
+                'ù'=>'u','ú'=>'u','ủ'=>'u','ũ'=>'u','ụ'=>'u','ư'=>'u','ừ'=>'u','ứ'=>'u','ử'=>'u','ữ'=>'u','ự'=>'u','ỳ'=>'y','ý'=>'y','ỷ'=>'y','ỹ'=>'y','ỵ'=>'y',
+            ];
+            return strtr($ten, $chuyen);
+        };
+        $tach = static function (string $ten) use ($boDau): array {
+            $parts = preg_split('/\s+/u', trim($boDau($ten))) ?: [];
+            $given = array_pop($parts) ?: '';
+            return [$given, implode(' ', $parts)];
+        };
+        [$givenA, $fullA] = $tach($tenA);
+        [$givenB, $fullB] = $tach($tenB);
+        $cmp = strcmp($givenA, $givenB);
+
+        return $cmp !== 0 ? $cmp : strcmp($fullA, $fullB);
     }
 
     public static function chuoiGio(?float $gio): string

@@ -12,10 +12,10 @@ final class PhuLuc1DatCabinDocx
 {
     private const TEMPLATE = 'templates/oto/bao-cao-hoc-vien-dat.goc.docx';
 
-    /** Ô ảnh mẫu ~3000 DXA (~2.08"); chân dung 3×4. */
-    private const ANH_WIDTH_IN = 1.7;
+    /** Ảnh chân dung 3×4. */
+    private const ANH_WIDTH_IN = 1.2;
 
-    private const ANH_HEIGHT_IN = 2.2;
+    private const ANH_HEIGHT_IN = 1.6;
 
     /**
      * @param  array{

@@ -109,7 +109,8 @@
                                 <tr>
                                     <td class="text-center">
                                         <input type="checkbox" class="pl6-hv-check" name="ma_hoc_vien_chon[]"
-                                               value="{{ $row['ma_hoc_vien'] }}" checked>
+                                               value="{{ $row['ma_hoc_vien'] }}"
+                                               @checked((int) ($row['ket_luan_csdT'] ?? 0) === 1)>
                                     </td>
                                     <td>{{ $row['stt'] }}</td>
                                     <td class="small"><code>{{ $row['ma_hoc_vien'] }}</code></td>

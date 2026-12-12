@@ -109,7 +109,19 @@ final class TongDatKhoaDuLieu
         $maHvList = array_values(array_unique(array_map(static fn (array $r) => $r['ma_hoc_vien'], $theoHv)));
         $ngaySinh = PhuLuc1DatBaoCaoHoTro::ngaySinhTheoMaHocVien($maHvList);
 
-        uasort($theoHv, static fn (array $a, array $b): int => strcmp($a['ma_hoc_vien'], $b['ma_hoc_vien']));
+uasort($theoHv, static function (array $a, array $b): int {
+                $tach = static function (string $ten): array {
+                    $parts = preg_split('/\s+/u', mb_strtolower(trim($ten), 'UTF-8')) ?: [];
+                    $given = array_pop($parts) ?: '';
+
+                    return [$given, implode(' ', $parts)];
+                };
+                [$givenA, $fullA] = $tach((string) ($a['ho_ten'] ?? ''));
+                [$givenB, $fullB] = $tach((string) ($b['ho_ten'] ?? ''));
+                $cmp = strcmp($givenA, $givenB);
+
+                return $cmp !== 0 ? $cmp : strcmp($fullA, $fullB);
+            });
 
         $hocVien = [];
         $stt = 0;

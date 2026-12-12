@@ -75,7 +75,10 @@ final class PhuLuc1DatBaoCaoHoTro
                 'ket_luan' => self::ketLuanChuongTrinh($maHv, $tom['hang_dao_tao'], $phien, $ctx['violationsById']),
             ];
         }
-        usort($out, static fn (array $a, array $b): int => strcmp($a['ma_hoc_vien'], $b['ma_hoc_vien']));
+        usort($out, static fn (array $a, array $b): int => self::soSanhHoTenTheoTen(
+            (string) ($a['ho_ten'] ?? ''),
+            (string) ($b['ho_ten'] ?? '')
+        ));
 
         return $out;
     }
@@ -105,6 +108,22 @@ final class PhuLuc1DatBaoCaoHoTro
     /**
      * @return array<string, ?string> ma_hv => Y-m-d
      */
+    private static function soSanhHoTenTheoTen(string $tenA, string $tenB): int
+    {
+        $tach = static function (string $ten): array {
+            $ten = mb_strtolower(trim($ten), 'UTF-8');
+            $parts = preg_split('/\s+/u', $ten) ?: [];
+            $given = array_pop($parts) ?: '';
+
+            return [$given, implode(' ', $parts)];
+        };
+        [$givenA, $fullA] = $tach($tenA);
+        [$givenB, $fullB] = $tach($tenB);
+        $cmp = strcmp($givenA, $givenB);
+
+        return $cmp !== 0 ? $cmp : strcmp($fullA, $fullB);
+    }
+
     public static function ngaySinhTheoMaHocVien(array $maHocViens): array
     {
         if ($maHocViens === []) {

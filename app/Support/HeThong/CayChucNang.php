@@ -228,6 +228,7 @@ final class CayChucNang
                     ],
                     [
                         'khoa' => 'cong-cu-nhap', 'title' => 'Công cụ nhập', 'children' => [
+                            $nhap('chuyen-doi-anh', 'chuyen-doi-anh', 'Chuyển đổi ảnh'),
                             $nhap('nhap-file-tien-do-dao-tao', 'tien-do', 'Nhập file tiến độ đào tạo'),
                             $nhap('nhap-file-sdt-sale-hoc-vien', 'sdt-sale-hv', 'Nhập file SDT / Sale học viên'),
                             $nhap('nhap-file-so-phan-cong-giao-vien', 'so-phan-cong', 'Nhập file sổ phân công giáo viên'),

@@ -48,6 +48,9 @@
                         Quản lý cập nhật GPLX học viên
                     </a>
                     <div class="list-group-item list-group-item-light small font-weight-bold py-2">Công cụ nhập</div>
+                    <a href="{{ route('daotao.pdt.cong-cu-nhap.chuyen-doi-anh') }}" class="list-group-item list-group-item-action pl-4">
+                        Chuyển đổi ảnh
+                    </a>
                     <a href="{{ route('daotao.pdt.cong-cu-nhap.nhap-file-tien-do-dao-tao') }}" class="list-group-item list-group-item-action pl-4">
                         Nhập file tiến độ đào tạo
                     </a>
