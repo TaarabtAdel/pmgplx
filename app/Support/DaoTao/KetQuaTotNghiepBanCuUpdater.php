@@ -367,15 +367,15 @@ final class KetQuaTotNghiepBanCuUpdater
         $soSoTn = self::SO_SO_TN_MAC_DINH;
         $soQd = $soQd !== null ? trim($soQd) : '';
 
-        // UI PM cũ: SoCCN = cả chuỗi; SoGiayCNTN = «hãng-|phần số»; sổ CNTN mặc định 01; Số QĐ từ A2.
+        // Ghi số từ file vào SoGiayCNTN; SoCCN để trống trên PM cũ.
         $payload = [
-            'SoCCN' => $soCcn,
+            'SoCCN' => null,
             'SoGiayCNTN' => $soGiayCntn,
             'SoSoTN' => $soSoTn,
         ];
         $changes = [];
-        if ((string) ($hv['so_ccn'] ?? '') !== $soCcn) {
-            $changes[] = 'SoCCN: '.((string) ($hv['so_ccn'] ?? '') !== '' ? $hv['so_ccn'] : '∅').' → '.$soCcn;
+        if ((string) ($hv['so_ccn'] ?? '') !== '') {
+            $changes[] = 'SoCCN: '.$hv['so_ccn'].' → ∅';
         }
         if ((string) ($hv['so_giay_cntn'] ?? '') !== $soGiayCntn) {
             $changes[] = 'SoGiayCNTN: '.((string) ($hv['so_giay_cntn'] ?? '') !== '' ? $hv['so_giay_cntn'] : '∅').' → '.$soGiayCntn;
