@@ -19,6 +19,8 @@ final class ChamSocHocVienNhapExcel
 
     public const SESSION_SHEETS = 'cham_soc_hv_import_sheets';
 
+    public const SESSION_IMPORTED_SHEETS = 'cham_soc_hv_imported_sheets';
+
     /**
      * @return list<array{index: int, name: string, rows: int}>
      */
@@ -119,6 +121,15 @@ final class ChamSocHocVienNhapExcel
                             });
                         }
                         $row = $query->first();
+                        if ($row === null && $khoa !== '') {
+                            $existingRows = ChamSocHocVien::query()
+                                ->where('CCCD', $cccd)
+                                ->limit(2)
+                                ->get();
+                            if ($existingRows->count() === 1) {
+                                $row = $existingRows->first();
+                            }
+                        }
                         if ($row === null) {
                             ChamSocHocVien::query()->create(array_merge($payload, [
                                 'CCCD' => $cccd,

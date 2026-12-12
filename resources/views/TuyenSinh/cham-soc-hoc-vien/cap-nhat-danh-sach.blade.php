@@ -16,8 +16,8 @@
             <p class="small text-muted mb-3">
                 File Excel: <code>STT, NGÀY, HẠNG, KHÓA, HỌ TÊN, CCCD, SĐT, TUYỂN SINH</code>
                 (+ <code>NGÀY SINH</code> / <code>ĐỊA CHỈ</code> nếu có). Nhiều sheet → chọn sheet trước khi nhập.
-                Nhập lại theo <strong>CCCD + Khóa</strong>: cập nhật thông tin danh sách, <strong>không đổi</strong>
-                trạng thái mời / hồ sơ / ghi chú. Cùng CCCD ở khóa khác sẽ được thêm thành bản ghi riêng.
+                Nhập lại theo <strong>CCCD + Khóa</strong>: cập nhật thông tin danh sách, giữ trạng thái hồ sơ / ghi chú.
+                Nếu CCCD đã có đúng một bản ghi ở khóa khác, bản ghi đó sẽ được chuyển sang khóa mới và trạng thái mời được đặt lại.
             </p>
 
             @if (session('success'))
@@ -39,10 +39,10 @@
             </form>
 
             @if ($hasPendingFile && is_array($sheets))
-                <form method="POST" action="{{ route('tuyensinh.cshv.cap-nhat-danh-sach.import') }}" class="border rounded p-3 bg-light">
+                <form method="POST" action="{{ route('tuyensinh.cshv.cap-nhat-danh-sach.import') }}" class="border rounded p-3 bg-light" id="cshv-import-form">
                     @csrf
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <strong>Chọn sheet để nhập</strong>
+                        <strong>Chọn sheet cần cập nhật</strong>
                         <div>
                             <button type="button" class="btn btn-link btn-sm p-0 mr-2" id="cshv-sheet-all">Chọn tất cả</button>
                             <button type="button" class="btn btn-link btn-sm p-0" id="cshv-sheet-none">Bỏ chọn</button>
@@ -51,15 +51,21 @@
                     <div class="cshv-sheet-list mb-2">
                         @foreach ($sheets as $sh)
                             <label class="d-block mb-1">
-                                <input type="checkbox" name="sheets[]" value="{{ $sh['index'] }}" class="cshv-sheet-chk" checked>
+                                <input type="checkbox" name="sheets[]" value="{{ $sh['index'] }}" class="cshv-sheet-chk"
+                                       @checked(! in_array((int) $sh['index'], $importedSheets, true))
+                                        data-imported="{{ in_array((int) $sh['index'], $importedSheets, true) ? '1' : '0' }}"
+                                       @disabled(in_array((int) $sh['index'], $importedSheets, true))>
                                 <code>{{ $sh['name'] }}</code>
                                 <span class="text-muted small">(~{{ $sh['rows'] }} dòng dữ liệu)</span>
+                                <span class="cshv-sheet-state text-muted small">
+                                    {{ in_array((int) $sh['index'], $importedSheets, true) ? 'Đã nhập' : '' }}
+                                </span>
                             </label>
                         @endforeach
                     </div>
-                    <button type="submit" class="btn btn-navy btn-sm"
-                            onclick="return confirm('Nhập các sheet đã chọn? CCCD trùng trong cùng khóa sẽ cập nhật thông tin; khác khóa sẽ thêm bản ghi riêng.');">
-                        Nhập sheet đã chọn
+                    <div class="small mb-2" id="cshv-import-status" role="status" aria-live="polite"></div>
+                    <button type="submit" class="btn btn-navy btn-sm" id="cshv-import-submit">
+                        Cập nhật các sheet đã chọn
                     </button>
                     <a href="{{ route('tuyensinh.cshv.cap-nhat-danh-sach.cancel-upload') }}" class="btn btn-outline-secondary btn-sm">Hủy file</a>
                 </form>
@@ -73,11 +79,71 @@
 (function () {
     var all = document.getElementById('cshv-sheet-all');
     var none = document.getElementById('cshv-sheet-none');
+    var form = document.getElementById('cshv-import-form');
+    var submit = document.getElementById('cshv-import-submit');
+    var status = document.getElementById('cshv-import-status');
     if (all) all.addEventListener('click', function () {
-        document.querySelectorAll('.cshv-sheet-chk').forEach(function (c) { c.checked = true; });
+        document.querySelectorAll('.cshv-sheet-chk:not(:disabled)').forEach(function (c) { c.checked = true; });
     });
     if (none) none.addEventListener('click', function () {
-        document.querySelectorAll('.cshv-sheet-chk').forEach(function (c) { c.checked = false; });
+        document.querySelectorAll('.cshv-sheet-chk:not(:disabled)').forEach(function (c) { c.checked = false; });
+    });
+    if (!form) return;
+
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var selected = Array.from(form.querySelectorAll('.cshv-sheet-chk:checked:not(:disabled)'));
+        if (selected.length === 0) {
+            status.textContent = 'Chọn ít nhất một sheet chưa nhập.';
+            return;
+        }
+        if (!confirm('Cập nhật ' + selected.length + ' sheet đã chọn?')) return;
+
+        submit.disabled = true;
+        form.querySelectorAll('.cshv-sheet-chk, #cshv-sheet-all, #cshv-sheet-none').forEach(function (control) {
+            control.disabled = true;
+        });
+        var token = form.querySelector('input[name="_token"]').value;
+
+        for (var index = 0; index < selected.length; index++) {
+            var checkbox = selected[index];
+            var label = checkbox.closest('label');
+            var state = label.querySelector('.cshv-sheet-state');
+            var sheetName = label.querySelector('code').textContent;
+            state.textContent = 'Đang nhập…';
+            status.textContent = 'Đang nhập sheet ' + (index + 1) + ' / ' + selected.length + ': ' + sheetName;
+
+            var body = new FormData();
+            body.append('_token', token);
+            body.append('sheet', checkbox.value);
+
+            try {
+                var response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: body
+                });
+                var result = await response.json();
+                if (!response.ok) throw new Error(result.message || 'Không thể nhập sheet.');
+                checkbox.checked = false;
+                checkbox.disabled = true;
+                checkbox.dataset.imported = '1';
+                state.textContent = 'Đã nhập';
+                status.textContent = sheetName + ': ' + result.message;
+            } catch (error) {
+                state.textContent = 'Lỗi';
+                status.textContent = 'Dừng tại sheet ' + sheetName + ': ' + error.message;
+                break;
+            }
+        }
+
+        submit.disabled = false;
+        form.querySelectorAll('.cshv-sheet-chk').forEach(function (control) {
+            control.disabled = control.dataset.imported === '1';
+        });
+        form.querySelectorAll('#cshv-sheet-all, #cshv-sheet-none').forEach(function (control) {
+            control.disabled = false;
+        });
     });
 })();
 </script>

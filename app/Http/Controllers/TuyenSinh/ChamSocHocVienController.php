@@ -112,9 +112,11 @@ class ChamSocHocVienController extends Controller
         if (! is_array($sheets)) {
             $sheets = null;
         }
+        $importedSheets = session(ChamSocHocVienNhapExcel::SESSION_IMPORTED_SHEETS, []);
 
         return view('TuyenSinh.cham-soc-hoc-vien.cap-nhat-danh-sach', [
             'sheets' => $sheets,
+            'importedSheets' => is_array($importedSheets) ? $importedSheets : [],
             'hasPendingFile' => is_string(session(ChamSocHocVienNhapExcel::SESSION_FILE))
                 && is_file((string) session(ChamSocHocVienNhapExcel::SESSION_FILE)),
         ]);
@@ -155,6 +157,7 @@ class ChamSocHocVienController extends Controller
         session([
             ChamSocHocVienNhapExcel::SESSION_FILE => $path,
             ChamSocHocVienNhapExcel::SESSION_SHEETS => $sheets,
+            ChamSocHocVienNhapExcel::SESSION_IMPORTED_SHEETS => [],
         ]);
 
         return redirect()
@@ -162,33 +165,57 @@ class ChamSocHocVienController extends Controller
             ->with('success', 'Đã tải file — chọn sheet bên dưới rồi nhập.');
     }
 
-    public function import(Request $request): RedirectResponse
+    public function import(Request $request): JsonResponse|RedirectResponse
     {
         abort_unless(ChamSocHocVienBoTro::bangSanSang(), 503);
 
         $path = session(ChamSocHocVienNhapExcel::SESSION_FILE);
         if (! is_string($path) || ! is_file($path)) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Chưa có file tạm — tải Excel lên trước.'], 404);
+            }
+
             return back()->with('error', 'Chưa có file tạm — tải Excel lên trước.');
         }
 
         $data = $request->validate([
-            'sheets' => ['required', 'array', 'min:1'],
-            'sheets.*' => ['integer', 'min:0'],
+            'sheet' => ['required', 'integer', 'min:0'],
         ], [
-            'sheets.required' => 'Chọn ít nhất một sheet để nhập.',
+            'sheet.required' => 'Chọn một sheet để nhập.',
         ]);
+
+        $sheets = session(ChamSocHocVienNhapExcel::SESSION_SHEETS, []);
+        $sheetIndex = (int) $data['sheet'];
+        $sheetIndexes = array_map(fn ($sheet) => (int) $sheet['index'], is_array($sheets) ? $sheets : []);
+        if (! in_array($sheetIndex, $sheetIndexes, true)) {
+            return response()->json(['message' => 'Sheet không hợp lệ hoặc file đã thay đổi.'], 422);
+        }
 
         try {
             $ketQua = ChamSocHocVienNhapExcel::nhapSheets(
                 $path,
-                $data['sheets'],
+                [$sheetIndex],
                 auth()->id() ? (int) auth()->id() : null
             );
         } catch (\Throwable $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Nhập thất bại: '.$e->getMessage()], 422);
+            }
+
             return back()->with('error', 'Nhập thất bại: '.$e->getMessage());
         }
 
-        $this->xoaFileTam();
+        $importedSheets = session(ChamSocHocVienNhapExcel::SESSION_IMPORTED_SHEETS, []);
+        $importedSheets = array_values(array_unique(array_merge(
+            is_array($importedSheets) ? $importedSheets : [],
+            [$sheetIndex]
+        )));
+        session([ChamSocHocVienNhapExcel::SESSION_IMPORTED_SHEETS => $importedSheets]);
+
+        $complete = array_diff($sheetIndexes, $importedSheets) === [];
+        if ($complete) {
+            $this->xoaFileTam();
+        }
 
         $msg = 'Nhập xong: thêm '.$ketQua['them'].', cập nhật '.$ketQua['cap_nhat']
             .', bỏ qua '.$ketQua['bo_qua'].' dòng (thiếu CCCD)'
@@ -196,6 +223,14 @@ class ChamSocHocVienController extends Controller
             .', reset TT mời (đổi khoá) '.$ketQua['reset_moi'].'.';
         if ($ketQua['loi'] !== []) {
             $msg .= ' Cảnh báo: '.implode(' ', $ketQua['loi']);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $msg,
+                'importedSheets' => $importedSheets,
+                'complete' => $complete,
+            ]);
         }
 
         return redirect()
@@ -1031,6 +1066,7 @@ class ChamSocHocVienController extends Controller
         session()->forget([
             ChamSocHocVienNhapExcel::SESSION_FILE,
             ChamSocHocVienNhapExcel::SESSION_SHEETS,
+            ChamSocHocVienNhapExcel::SESSION_IMPORTED_SHEETS,
         ]);
     }
 }
