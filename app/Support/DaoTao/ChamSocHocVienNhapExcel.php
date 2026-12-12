@@ -12,7 +12,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-/** Đọc Excel mời HV vào nhóm lớp → upsert ChamSocHocVien theo CCCD. */
+/** Đọc Excel mời HV vào nhóm lớp → upsert ChamSocHocVien theo CCCD và khóa. */
 final class ChamSocHocVienNhapExcel
 {
     public const SESSION_FILE = 'cham_soc_hv_import_path';
@@ -109,7 +109,16 @@ final class ChamSocHocVienNhapExcel
                             $cccdTheoKhoa[$khoa]['cccd:'.$cccd] = $cccd;
                         }
 
-                        $row = ChamSocHocVien::query()->where('CCCD', $cccd)->first();
+                        $query = ChamSocHocVien::query()
+                            ->where('CCCD', $cccd);
+                        if ($khoa !== '') {
+                            $query->where('Khoa', $khoa);
+                        } else {
+                            $query->where(function ($query): void {
+                                $query->whereNull('Khoa')->orWhere('Khoa', '');
+                            });
+                        }
+                        $row = $query->first();
                         if ($row === null) {
                             ChamSocHocVien::query()->create(array_merge($payload, [
                                 'CCCD' => $cccd,

@@ -16,8 +16,8 @@
             <p class="small text-muted mb-3">
                 File Excel: <code>STT, NGÀY, HẠNG, KHÓA, HỌ TÊN, CCCD, SĐT, TUYỂN SINH</code>
                 (+ <code>NGÀY SINH</code> / <code>ĐỊA CHỈ</code> nếu có). Nhiều sheet → chọn sheet trước khi nhập.
-                Nhập lại theo <strong>CCCD</strong>: cập nhật thông tin danh sách, <strong>không đổi</strong>
-                trạng thái mời / hồ sơ / ghi chú (trừ học viên không còn trên file → «Đã rút»).
+                Nhập lại theo <strong>CCCD + Khóa</strong>: cập nhật thông tin danh sách, <strong>không đổi</strong>
+                trạng thái mời / hồ sơ / ghi chú. Cùng CCCD ở khóa khác sẽ được thêm thành bản ghi riêng.
             </p>
 
             @if (session('success'))
@@ -58,7 +58,7 @@
                         @endforeach
                     </div>
                     <button type="submit" class="btn btn-navy btn-sm"
-                            onclick="return confirm('Nhập các sheet đã chọn? CCCD trùng sẽ cập nhật thông tin, giữ nguyên trạng thái.');">
+                            onclick="return confirm('Nhập các sheet đã chọn? CCCD trùng trong cùng khóa sẽ cập nhật thông tin; khác khóa sẽ thêm bản ghi riêng.');">
                         Nhập sheet đã chọn
                     </button>
                     <a href="{{ route('tuyensinh.cshv.cap-nhat-danh-sach.cancel-upload') }}" class="btn btn-outline-secondary btn-sm">Hủy file</a>
