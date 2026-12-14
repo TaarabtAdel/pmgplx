@@ -231,7 +231,7 @@ class NhapHocVienTuFileController extends Controller
                 return back()->with('error', 'File Excel không có dữ liệu.');
             }
 
-            $dvhcRows = $db->table('DM_DVHC')->get(['MaDvhc', 'MaDVQL', 'TenDvhc']);
+            $dvhcRows = $db->table('DM_DVHC')->get(['MaDvhc', 'MaDVQL', 'TenDvhc', 'TenDayDu']);
             $dvhcMap = $this->buildDvhcMap($dvhcRows);
             $mappedRows = [];
             foreach ($sourceRows as $source) {
@@ -660,19 +660,34 @@ class NhapHocVienTuFileController extends Controller
         return trim(preg_replace('/[^a-z0-9]+/', ' ', $value) ?? '');
     }
 
-    /** @return array<string, array{MaDvhc: string, MaDVQL: string}> */
     private function buildDvhcMap(iterable $rows): array
     {
         $map = [];
         foreach ($rows as $row) {
             $entry = [
-                'MaDvhc' => trim((string) ($row->MaDvhc ?? '')),
-                'MaDVQL' => trim((string) ($row->MaDVQL ?? '')),
+                'MaDvhc' => trim((string) $row->MaDvhc),
+                'MaDVQL' => trim((string) $row->MaDVQL),
+                'TenDayDu' => trim((string) $row->TenDayDu),
             ];
-            foreach (['MaDvhc', 'TenDvhc'] as $field) {
-                $key = $this->normalizePlace((string) ($row->{$field} ?? ''));
-                if ($key !== '') {
-                    $map[$key] = $entry;
+            $name = $this->normalizePlace((string) $row->TenDvhc);
+            $parts = explode(',', $this->normalizePlace($entry['TenDayDu']));
+            $keys = [$this->normalizePlace($entry['MaDvhc']), $name];
+            if (count($parts) > 1 && $name !== '') {
+                $parts[0] = $name;
+                $keys[] = implode(',', $parts);
+                $keys[] = $name.','.end($parts);
+            }
+            foreach (array_unique($keys) as $key) {
+                if ($key === '') {
+                    continue;
+                }
+                // Never let row order decide between different administrative units.
+                foreach (['exact' => $key, 'ascii' => Str::ascii($key)] as $type => $index) {
+                    if (array_key_exists($index, $map[$type] ?? []) && $map[$type][$index] !== $entry) {
+                        $map[$type][$index] = null;
+                    } else {
+                        $map[$type][$index] = $entry;
+                    }
                 }
             }
         }
@@ -682,7 +697,28 @@ class NhapHocVienTuFileController extends Controller
 
     private function normalizePlace(string $value): string
     {
-        return trim(preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower(Str::ascii(trim($value)))) ?? '');
+        $parts = explode(',', mb_strtolower($value));
+        foreach ($parts as $i => $part) {
+            $part = trim(preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', $part));
+            if ($i > 0) {
+                $part = preg_replace('/^(tỉnh|tinh|t|thành phố|thanh pho|tp|huyện|huyen|h|quận|quan|q|thị xã|thi xa|tx) /u', '', $part);
+            } else {
+                $part = preg_replace(['/^x /', '/^p /', '/^tt /'], ['xã ', 'phường ', 'thị trấn '], $part);
+            }
+            $parts[$i] = $part;
+        }
+
+        return rtrim(implode(',', $parts), ',');
+    }
+
+    private function findDvhc(array $map, string $place): ?array
+    {
+        $key = $this->normalizePlace($place);
+        if (array_key_exists($key, $map['exact'] ?? [])) {
+            return $map['exact'][$key];
+        }
+
+        return Str::isAscii($place) ? ($map['ascii'][Str::ascii($key)] ?? null) : null;
     }
 
     /** @return array<string, mixed> */
@@ -718,17 +754,17 @@ class NhapHocVienTuFileController extends Controller
         }
         $birthPlace = trim((string) $value('birth_place'));
         $residence = trim((string) $value('residence'));
-        $birthDvhc = $dvhcMap[$this->normalizePlace($this->placeNameForLookup($birthPlace))] ?? null;
-        $residenceDvhc = $dvhcMap[$this->normalizePlace($this->placeNameForLookup($residence))] ?? null;
+        $birthDvhc = $this->findDvhc($dvhcMap, $birthPlace);
+        $residenceDvhc = $this->findDvhc($dvhcMap, $residence);
         if ($birthPlace === '') {
             $errors[] = 'Thiếu NƠI ĐĂNG KÝ KHAI SINH.';
         } elseif ($birthDvhc === null) {
-            $errors[] = 'Không tìm thấy NƠI ĐĂNG KÝ KHAI SINH trong DM_DVHC.';
+            $errors[] = 'Không xác định được duy nhất NƠI ĐĂNG KÝ KHAI SINH trong DM_DVHC.';
         }
         if ($residence === '') {
             $errors[] = 'Thiếu NƠI CƯ TRÚ.';
         } elseif ($residenceDvhc === null) {
-            $errors[] = 'Không tìm thấy NƠI CƯ TRÚ trong DM_DVHC.';
+            $errors[] = 'Không xác định được duy nhất NƠI CƯ TRÚ trong DM_DVHC.';
         }
 
         $cccdIssueDate = $dateValue('cccd_issue_date');
@@ -743,6 +779,10 @@ class NhapHocVienTuFileController extends Controller
         $gender = $this->mapGender((string) $value('gender'));
         return [
             'errors' => $errors,
+            'dvhc_names' => [
+                'NoiTT' => $birthDvhc['TenDayDu'] ?? '',
+                'NoiCT' => $residenceDvhc['TenDayDu'] ?? '',
+            ],
             'nguoi_lx' => [
                 'DonViNhanHSo' => '44007',
                 'HoDemNLX' => $hoDem,
@@ -874,11 +914,6 @@ class NhapHocVienTuFileController extends Controller
         }
 
         return $raw ?? $formatted;
-    }
-
-    private function placeNameForLookup(string $value): string
-    {
-        return trim(explode(',', $value, 2)[0]);
     }
 
     private function mapGender(string $value): string

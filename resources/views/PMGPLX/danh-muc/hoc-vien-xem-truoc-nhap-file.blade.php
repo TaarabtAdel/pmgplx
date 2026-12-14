@@ -57,6 +57,14 @@
                         @foreach ($displayRows as $row)
                             @php
                                 $nguoi = $row['nguoi_lx'];
+                                foreach ($row['dvhc_names'] ?? [] as $prefix => $name) {
+                                    foreach (['_MaDVHC', '_MaDVQL'] as $suffix) {
+                                        $field = $prefix.$suffix;
+                                        if ($name !== '' && ($nguoi[$field] ?? '') !== '') {
+                                            $nguoi[$field] .= ' ('.$name.')';
+                                        }
+                                    }
+                                }
                                 $hoSo = $row['ho_so'];
                                 $values = [
                                     'ma_dk' => $row['ma_dk'],
