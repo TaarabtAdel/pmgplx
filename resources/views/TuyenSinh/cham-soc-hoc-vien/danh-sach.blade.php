@@ -259,6 +259,7 @@
 <script>
 (function ($) {
     $(function () {
+        $('#khoa').select2({ width: '100%' });
         $('#tt_hs').select2({
             width: '100%',
             closeOnSelect: false,
