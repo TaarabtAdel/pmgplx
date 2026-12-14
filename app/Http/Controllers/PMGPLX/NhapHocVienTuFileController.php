@@ -675,14 +675,19 @@ class NhapHocVienTuFileController extends Controller
             if (count($parts) > 1 && $name !== '') {
                 $parts[0] = $name;
                 $keys[] = implode(',', $parts);
-                $keys[] = $name.','.end($parts);
+                if (count($parts) > 2) {
+                    $keys['withoutDistrict'] = $name.','.end($parts);
+                }
             }
-            foreach (array_unique($keys) as $key) {
+            foreach ($keys as $kind => $key) {
                 if ($key === '') {
                     continue;
                 }
                 // Never let row order decide between different administrative units.
                 foreach (['exact' => $key, 'ascii' => Str::ascii($key)] as $type => $index) {
+                    if ($kind === 'withoutDistrict') {
+                        $type .= '_without_district';
+                    }
                     if (array_key_exists($index, $map[$type] ?? []) && $map[$type][$index] !== $entry) {
                         $map[$type][$index] = null;
                     } else {
@@ -714,11 +719,20 @@ class NhapHocVienTuFileController extends Controller
     private function findDvhc(array $map, string $place): ?array
     {
         $key = $this->normalizePlace($place);
-        if (array_key_exists($key, $map['exact'] ?? [])) {
-            return $map['exact'][$key];
+        // Prefer matching all address levels before omitting a district.
+        $types = ['exact', 'exact_without_district'];
+        if (Str::isAscii($place)) {
+            $types[] = 'ascii';
+            $types[] = 'ascii_without_district';
+        }
+        foreach ($types as $type) {
+            $index = str_starts_with($type, 'ascii') ? Str::ascii($key) : $key;
+            if (array_key_exists($index, $map[$type] ?? [])) {
+                return $map[$type][$index];
+            }
         }
 
-        return Str::isAscii($place) ? ($map['ascii'][Str::ascii($key)] ?? null) : null;
+        return null;
     }
 
     /** @return array<string, mixed> */

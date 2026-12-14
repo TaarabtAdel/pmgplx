@@ -17,7 +17,7 @@
         <div class="card-header">{{ $item['title'] }}</div>
         <div class="card-body">
             <p class="text-muted small mb-3">
-                Xuất file Word theo mẫu <code>quyet-dinh-thanh-lap-lop-hoc</code>.
+                Xuất quyết định thành lập lớp học (Word) và danh sách học viên kèm theo (Excel).
                 Số quyết định ghép thành <strong>{số}/QĐ-TTML</strong>.
             </p>
 
@@ -104,6 +104,10 @@
                 </div>
 
                 <button type="submit" class="btn btn-sm btn-navy">Xuất file Word (.docx)</button>
+                <button type="submit" class="btn btn-sm btn-success" formnovalidate
+                        formaction="{{ route('qldtoto.danh-sach-hoc-sinh-lai-xe.export') }}">
+                    Xuất danh sách học viên (.xlsx)
+                </button>
             </form>
         </div>
     </div>
