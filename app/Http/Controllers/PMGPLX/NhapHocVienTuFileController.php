@@ -738,10 +738,17 @@ class NhapHocVienTuFileController extends Controller
     /** @return array<string, mixed> */
     private function mapRow(array $cells, array $unformattedCells, array $columns, array $dvhcMap, object $khoaHoc): array
     {
-        $value = fn (string $key): mixed => $this->normalizeCell($cells[$columns[$key]] ?? null);
-        $rawValue = fn (string $key): mixed => $unformattedCells[$columns[$key]] ?? null;
+        $value = fn (string $key): mixed => isset($columns[$key])
+            ? $this->normalizeCell($cells[$columns[$key]] ?? null)
+            : null;
+        $rawValue = fn (string $key): mixed => isset($columns[$key])
+            ? ($unformattedCells[$columns[$key]] ?? null)
+            : null;
         $dateValue = function (string $key) use ($cells, $unformattedCells, $columns): ?Carbon {
-            $column = $columns[$key];
+            $column = $columns[$key] ?? null;
+            if ($column === null) {
+                return null;
+            }
             $unformatted = $unformattedCells[$column] ?? null;
             if (is_numeric($unformatted) && (float) $unformatted > 1000 && (float) $unformatted < 100000) {
                 return $this->parseDate($unformatted);
