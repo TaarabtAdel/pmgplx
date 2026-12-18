@@ -553,6 +553,8 @@ Route::prefix('tuyen-sinh')->name('tuyensinh.')->group(function () {
             ->name('danh-sach');
         Route::get('/danh-sach-cham-soc/xuat-excel', [TuyenSinhChamSocHocVienController::class, 'export'])
             ->name('danh-sach.export');
+        Route::get('/danh-sach-cham-soc/tai-anh', [TuyenSinhChamSocHocVienController::class, 'taiAnh'])
+            ->name('danh-sach.tai-anh');
         Route::get('/danh-sach-cham-soc/{id}/log', [TuyenSinhChamSocHocVienController::class, 'logs'])
             ->whereNumber('id')
             ->name('danh-sach.logs');

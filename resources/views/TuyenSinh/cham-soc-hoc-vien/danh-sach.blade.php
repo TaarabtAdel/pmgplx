@@ -97,6 +97,8 @@
 
             <div class="mb-2 text-right">
                 <a href="{{ route('tuyensinh.cshv.danh-sach.export', request()->except('page')) }}" class="btn btn-sm btn-outline-secondary">Xuất Excel theo bộ lọc</a>
+                <button type="button" id="tai-anh-3x4" class="btn btn-sm btn-outline-primary"
+                    data-url="{{ route('tuyensinh.cshv.danh-sach.tai-anh', request()->except('page')) }}">Tải ảnh 3x4 theo bộ lọc</button>
             </div>
 
             <div class="table-responsive">
@@ -259,6 +261,34 @@
 <script>
 (function ($) {
     $(function () {
+        $('#tai-anh-3x4').on('click', async function () {
+            const label = this.textContent;
+            this.disabled = true;
+            this.textContent = 'Đang tải ảnh...';
+            try {
+                const response = await fetch(this.dataset.url, {
+                    headers: { 'Accept': 'application/json' },
+                    cache: 'no-store'
+                });
+                if (response.status === 422) {
+                    throw new Error((await response.json()).message);
+                }
+                if (!response.ok || !response.headers.get('Content-Type')?.includes('application/zip')) {
+                    throw new Error('Không thể tải ảnh 3x4. Vui lòng thử lại.');
+                }
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(await response.blob());
+                link.download = 'anh-3x4.zip';
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+            } catch (err) {
+                alert(err.message || 'Tải ảnh thất bại.');
+            } finally {
+                this.disabled = false;
+                this.textContent = label;
+            }
+        });
+
         $('#khoa').select2({ width: '100%' });
         $('#tt_hs').select2({
             width: '100%',

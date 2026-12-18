@@ -24,6 +24,7 @@ use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use ZipArchive;
 
 class ChamSocHocVienController extends Controller
 {
@@ -569,12 +570,7 @@ class ChamSocHocVienController extends Controller
         if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
-        $hoTen = preg_replace('/\s+/u', ' ', trim((string) $row->HoTen)) ?? '';
-        $hoTen = preg_replace('/[\\\\\/:*?"<>|\x00-\x1F]/u', '-', $hoTen) ?? '';
-        $hoTen = trim($hoTen, " .-");
-        $ten = $hoTen !== ''
-            ? $cccd.' - '.$hoTen.'.'.$ext
-            : $cccd.'.'.$ext;
+        $ten = $this->tenAnhThe($cccd, (string) $row->HoTen, $ext);
         $tenCu = basename((string) ($row->anh_the ?? ''));
         foreach (glob($dir.'/'.$row->Id.'.*') ?: [] as $cu) {
             if (is_file($cu)) {
@@ -698,6 +694,68 @@ class ChamSocHocVienController extends Controller
             'items' => $items->values(),
             'moi_nhat' => $moiNhat,
         ]);
+    }
+
+    private function tenAnhThe(string $cccd, string $hoTen, string $ext): string
+    {
+        $hoTen = preg_replace('/\s+/u', ' ', trim($hoTen)) ?? '';
+        $hoTen = preg_replace('/[\\\\\/:*?"<>|\x00-\x1F]/u', '-', $hoTen) ?? '';
+        $hoTen = trim($hoTen, " .-");
+        return $hoTen !== ''
+            ? $cccd.' - '.$hoTen.'.'.$ext
+            : $cccd.'.'.$ext;
+    }
+
+    public function taiAnh(Request $request): BinaryFileResponse|JsonResponse
+    {
+        abort_unless(ChamSocHocVienBoTro::bangSanSang(), 503);
+
+        $rows = $this->queryDanhSachChamSoc(ChamSocHocVienBoTro::docBoLoc($request))
+            ->whereNotNull('anh_the')
+            ->get(['CCCD', 'HoTen', 'anh_the']);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'anh-3x4-');
+        abort_if($tmp === false, 500);
+
+        try {
+            $zip = new ZipArchive;
+            abort_unless($zip->open($tmp, ZipArchive::OVERWRITE) === true, 500);
+            $counts = [];
+            foreach ($rows as $row) {
+                $file = basename((string) $row->anh_the);
+                $path = storage_path('app/cham-soc-hoc-vien/'.$file);
+                $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+                if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) || ! is_file($path) || ! is_readable($path)) {
+                    continue;
+                }
+
+                $cccd = preg_replace('/[^0-9A-Za-z]/', '', (string) $row->CCCD) ?: 'Chua co CCCD';
+                $name = $this->tenAnhThe($cccd, (string) $row->HoTen, $ext);
+                $base = pathinfo($name, PATHINFO_FILENAME);
+                while ($zip->locateName($name) !== false) {
+                    $counts[$base] = ($counts[$base] ?? 1) + 1;
+                    $name = $base.' ('.$counts[$base].').'.$ext;
+                }
+                abort_unless($zip->addFile($path, $name, 0, 0, ZipArchive::FL_ENC_UTF_8), 500);
+                $zip->setCompressionName($name, ZipArchive::CM_STORE);
+            }
+
+            $empty = $zip->numFiles === 0;
+            abort_unless($zip->close(), 500);
+            if ($empty) {
+                return response()->json(['message' => 'Không có ảnh 3x4 theo bộ lọc hiện tại.'], 422);
+            }
+
+            $response = response()->download($tmp, 'anh-3x4.zip', ['Content-Type' => 'application/zip'])
+                ->setPrivate()->deleteFileAfterSend(true);
+
+            return $response;
+        } finally {
+            unset($zip);
+            if (! isset($response) && is_file($tmp)) {
+                unlink($tmp);
+            }
+        }
     }
 
     public function export(Request $request): BinaryFileResponse|RedirectResponse
