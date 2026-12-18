@@ -59,7 +59,10 @@ final class DanhSachHocVienExcelRows
         }
 
         $raw = $row->{$key} ?? null;
-        $line[$key] = $key === 'NguoiLX_HoSo.NgayCapGPLXDaCo' && $raw !== null
+        $line[$key] = $raw !== null && in_array($key, [
+          'NguoiLX_HoSo.NgayCapGPLXDaCo',
+          'NguoiLX_HoSo.NgayTTGPLXDaCo',
+        ], true)
           ? NgayVn::format($raw, 'yyyymmdd')
           : $raw;
       }
