@@ -95,7 +95,14 @@ final class DanhSachHocVienExportColumns
       }
     }
 
-    return $out !== [] ? $out : self::MAC_DINH;
+    if ($out === []) {
+      return self::MAC_DINH;
+    }
+
+    return array_merge(
+      array_intersect(self::MAC_DINH, $out),
+      array_diff($out, self::MAC_DINH)
+    );
   }
 
   /**

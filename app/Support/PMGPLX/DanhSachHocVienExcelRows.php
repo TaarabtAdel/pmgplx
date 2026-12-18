@@ -53,24 +53,15 @@ final class DanhSachHocVienExcelRows
 
       $line = [];
       foreach ($keys as $key) {
-        if (isset($values[$key])) {
+        if (array_key_exists($key, $values)) {
           $line[$key] = $values[$key];
-        } elseif (str_starts_with($key, 'NguoiLX.')) {
-          $col = substr($key, 8);
-          $alias = 'NguoiLX.'.$col;
-          $line[$key] = $row->{$alias} ?? $row->{$col} ?? null;
-        } elseif (str_starts_with($key, 'NguoiLX_HoSo.')) {
-          $col = substr($key, 13);
-          $alias = 'NguoiLX_HoSo.'.$col;
-          $raw = $row->{$alias} ?? $row->{$col} ?? null;
-          if ($col === 'NgayCapGPLXDaCo') {
-            $line[$key] = NgayVn::format($raw, 'yyyymmdd');
-          } else {
-            $line[$key] = $raw;
-          }
-        } else {
-          $line[$key] = '';
+          continue;
         }
+
+        $raw = $row->{$key} ?? null;
+        $line[$key] = $key === 'NguoiLX_HoSo.NgayCapGPLXDaCo' && $raw !== null
+          ? NgayVn::format($raw, 'yyyymmdd')
+          : $raw;
       }
       $out[] = $line;
     }

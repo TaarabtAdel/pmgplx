@@ -87,7 +87,7 @@ final class DanhMucBangExcelExporter
         foreach ($columns as $i => $name) {
             $col = self::columnLetter($i + 1);
             $sheet->setCellValue($col.$headerRow, $name);
-            $sheet->getColumnDimension($col)->setWidth(min(42, max(10, mb_strlen($name) + 2)));
+            $sheet->getColumnDimension($col)->setWidth($name === 'SoGPLXDaCo' ? 22 : min(42, max(10, mb_strlen($name) + 2)));
         }
         $sheet->getStyle('A'.$headerRow.':'.$lastCol.$headerRow)->applyFromArray([
             'font' => ['bold' => true, 'color' => ['argb' => 'FFFFFFFF']],
@@ -102,6 +102,12 @@ final class DanhMucBangExcelExporter
                 $col = self::columnLetter($i + 1);
                 $cell = $col.$dataRow;
                 $rawValue = $valueAt($row, $name);
+                if ($name === 'SoGPLXDaCo') {
+                    if ($rawValue !== null && $rawValue !== '') {
+                        $sheet->setCellValueExplicit($cell, (string) $rawValue, DataType::TYPE_STRING);
+                    }
+                    continue;
+                }
                 $value = $name === 'NgaySinh'
                     ? NgayVn::format(
                         $rawValue instanceof \DateTimeInterface

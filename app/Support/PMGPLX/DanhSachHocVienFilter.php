@@ -120,7 +120,7 @@ final class DanhSachHocVienFilter
         $colsH = Schema::connection($connection)->getColumnListing('NguoiLX_HoSo');
 
         $columns = [];
-        $selects = [];
+        $selects = self::defaultSelect();
         foreach ($colsN as $col) {
             $alias = 'NguoiLX.'.$col;
             $columns[] = $alias;
