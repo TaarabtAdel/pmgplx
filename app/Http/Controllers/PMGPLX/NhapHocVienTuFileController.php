@@ -792,6 +792,10 @@ class NhapHocVienTuFileController extends Controller
         $licenseIssueDate = $dateValue('license_issue_date');
         $licensePassDate = $dateValue('license_pass_date');
         $licenseNumber = $this->normalizeLicenseNumber($rawValue('license_number'), $value('license_number'));
+        $licenseIssuer = $value('license_issuer');
+        if ($licenseNumber !== null && blank($licenseIssuer)) {
+            $errors[] = 'Đã có số GPLX nhưng thiếu mã đơn vị cấp GPLX.';
+        }
         $cccdIssuePlace = $this->normalizeIssuePlace(
             $rawValue('cccd_issue_place'),
             $value('cccd_issue_place')
@@ -837,7 +841,7 @@ class NhapHocVienTuFileController extends Controller
                 'NgayThuNhanAnh' => $now,
                 'SoGPLXDaCo' => $licenseNumber,
                 'HangGPLXDaCo' => $value('license_class') ?: null,
-                'DonViCapGPLXDaCo' => $value('license_issuer') ?: null,
+                'DonViCapGPLXDaCo' => filled($licenseIssuer) ? $licenseIssuer : null,
                 'NgayCapGPLXDaCo' => $licenseIssueDate?->format('Ymd'),
                 'NgayTTGPLXDaCo' => $licensePassDate?->format('Ymd'),
                 'GiayCNSK' => 1,
