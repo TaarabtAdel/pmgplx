@@ -168,12 +168,6 @@
                 </table>
             </div>
 
-            @if ($totalRows > $displayLimit)
-                <p class="text-muted small mt-2 mb-0">
-                    … và {{ number_format($totalRows - $displayLimit) }} dòng nữa (chưa hiển thị).
-                </p>
-            @endif
-
             <div class="mt-3">
                 <a href="{{ route('pmgplx.dm.hoc-vien.nhap-file.cancel') }}" class="btn btn-outline-secondary">Chọn file khác</a>
                 <form id="confirm-preview-first" method="POST" action="{{ route('pmgplx.dm.hoc-vien.nhap-file.confirm') }}" class="d-inline">

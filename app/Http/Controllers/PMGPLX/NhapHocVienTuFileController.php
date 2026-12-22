@@ -23,8 +23,6 @@ class NhapHocVienTuFileController extends Controller
 {
     private const SESSION_KEY = 'pmgplx.dm.hoc_vien.nhap_file.preview';
 
-    private const PREVIEW_ROW_LIMIT = 50;
-
     public function create(): View
     {
         $khoaHocs = DB::connection('sqlsrv')
@@ -505,12 +503,10 @@ class NhapHocVienTuFileController extends Controller
         }
 
         $rows = $preview['rows'];
-        $limit = self::PREVIEW_ROW_LIMIT;
 
         return view('PMGPLX.danh-muc.hoc-vien-xem-truoc-nhap-file', [
             'preview' => $preview,
-            'displayRows' => array_slice($rows, 0, $limit),
-            'displayLimit' => $limit,
+            'displayRows' => $rows,
             'totalRows' => count($rows),
             'errorCount' => count(array_filter($rows, fn (array $row) => $row['errors'] !== [])),
             'manualConflictCount' => count(array_filter($rows, fn (array $row) => ($row['manual_required'] ?? false) === true)),
