@@ -60,7 +60,7 @@ final class LichChinhThucLuuPmgplx
         $gvRows = [];
         $xeRows = [];
         foreach ($buois as $buoi) {
-            foreach (self::buildRows($buoi, $maKh, $tenGv, $dbMon) as $built) {
+            foreach (self::buildRows($buoi, $maKh, $tenGv, $dbMon, $lich->XeTuDong) as $built) {
                 $gvRows[] = $built['gv'];
                 if ($built['xe'] !== null) {
                     $xeRows[] = $built['xe'];
@@ -143,7 +143,7 @@ final class LichChinhThucLuuPmgplx
      * @param  array{MaMonHoc: null, TenMonHoc: string}  $dbMon
      * @return list<array{gv: array<string, mixed>, xe: ?array<string, mixed>}>
      */
-    private static function buildRows(LichChinhThucBuoi $buoi, string $maKh, array $tenGv, array $dbMon): array
+    private static function buildRows(LichChinhThucBuoi $buoi, string $maKh, array $tenGv, array $dbMon, ?string $xeTuDong): array
     {
         $maGv = trim((string) $buoi->MaGv);
         if ($maGv === '') {
@@ -159,9 +159,10 @@ final class LichChinhThucLuuPmgplx
             $slots = [['start' => '07:00', 'end' => '11:00']];
         }
 
-        $ghiChu = trim($buoi->NgaySo.'. '.$buoi->NoiDung, '. ');
+        $info = XeBuoiThucHanh::resolve($buoi, $xeTuDong);
+        $ghiChu = trim($buoi->NgaySo.'. '.$info['noi_dung'], '. ');
         $ten = $tenGv[$maGv] ?? $maGv;
-        $bienSo = trim((string) $buoi->BienSoXe);
+        $bienSo = $info['bien_so'];
         $out = [];
 
         foreach ($slots as $slot) {

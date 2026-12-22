@@ -57,6 +57,8 @@ final class LichDuKienThucHanhPmgplxExcelExporter
         $safeName = preg_replace('/[^\p{L}\p{N}\-_]+/u', '-', $lich->TenKhoa) ?: 'lich';
         $maKh = trim((string) ($lich->MaKH ?? $lich->TenKhoa));
 
+        $bangLich['xe_tu_dong'] = $lich->XeTuDong;
+
         return self::downloadFromBangLich(
             $maKh,
             (string) $lich->TenKhoa,
@@ -183,7 +185,7 @@ final class LichDuKienThucHanhPmgplxExcelExporter
                 }
 
                 $row[$base + self::COL_SO_GIO] = self::formatSoGio($buoi->SoGio ?? null);
-                $row[$base + self::COL_NOI_DUNG] = trim((string) ($buoi->NoiDung ?? ''));
+                $row[$base + self::COL_NOI_DUNG] = XeBuoiThucHanh::resolve($buoi, $bangLich['xe_tu_dong'] ?? null)['noi_dung'];
                 $row[$base + self::COL_CHI_TIET] = trim((string) ($buoi->ChiTiet ?? ''));
                 $row[$base + self::COL_BAT_DAU] = self::formatGio($buoi->GioBatDau ?? '');
                 $row[$base + self::COL_KET_THUC] = self::formatGio($buoi->GioKetThuc ?? '');
