@@ -710,8 +710,27 @@ class ChamSocHocVienController extends Controller
     {
         abort_unless(ChamSocHocVienBoTro::bangSanSang(), 503);
 
-        $rows = $this->queryDanhSachChamSoc(ChamSocHocVienBoTro::docBoLoc($request))
+        $batchSize = 30;
+        $query = $this->queryDanhSachChamSoc(ChamSocHocVienBoTro::docBoLoc($request))
             ->whereNotNull('anh_the')
+            ->where('anh_the', '<>', '');
+
+        // Chốt danh sách ID để các phần không bị lệch khi dữ liệu thay đổi.
+        if (! $request->has('ids')) {
+            $ids = $query->orderBy('Id')->pluck('Id')->map(fn ($id) => (string) $id);
+            if ($ids->isEmpty()) {
+                return response()->json(['message' => 'Không có ảnh 3x4 theo bộ lọc hiện tại.'], 422);
+            }
+
+            return response()->json(['parts' => array_chunk($ids->all(), $batchSize)])
+                ->header('Cache-Control', 'private, no-store');
+        }
+
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'max:'.$batchSize],
+            'ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ]);
+        $rows = $query->whereIn('Id', $validated['ids'])->orderBy('Id')
             ->get(['CCCD', 'HoTen', 'anh_the']);
 
         $tmp = tempnam(sys_get_temp_dir(), 'anh-3x4-');
@@ -743,7 +762,7 @@ class ChamSocHocVienController extends Controller
             $empty = $zip->numFiles === 0;
             abort_unless($zip->close(), 500);
             if ($empty) {
-                return response()->json(['message' => 'Không có ảnh 3x4 theo bộ lọc hiện tại.'], 422);
+                return response()->json(['message' => 'Không còn ảnh đọc được trong phần này.'], 422);
             }
 
             $response = response()->download($tmp, 'anh-3x4.zip', ['Content-Type' => 'application/zip'])

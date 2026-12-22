@@ -98,7 +98,9 @@
             <div class="mb-2 text-right">
                 <a href="{{ route('tuyensinh.cshv.danh-sach.export', request()->except('page')) }}" class="btn btn-sm btn-outline-secondary">Xuất Excel theo bộ lọc</a>
                 <button type="button" id="tai-anh-3x4" class="btn btn-sm btn-outline-primary"
-                    data-url="{{ route('tuyensinh.cshv.danh-sach.tai-anh', request()->except('page')) }}">Tải ảnh 3x4 theo bộ lọc</button>
+                    data-url="{{ route('tuyensinh.cshv.danh-sach.tai-anh', request()->except(['page', 'ids'])) }}">Tải ảnh 3x4 theo bộ lọc</button>
+                <div id="anh-3x4-status" role="status" class="small"></div>
+                <div id="anh-3x4-parts"></div>
             </div>
 
             <div class="table-responsive">
@@ -261,31 +263,68 @@
 <script>
 (function ($) {
     $(function () {
-        $('#tai-anh-3x4').on('click', async function () {
-            const label = this.textContent;
-            this.disabled = true;
-            this.textContent = 'Đang tải ảnh...';
+        const download = document.getElementById('tai-anh-3x4');
+        const status = document.getElementById('anh-3x4-status');
+        const parts = document.getElementById('anh-3x4-parts');
+
+        async function requestPhotos(url, type) {
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json' },
+                cache: 'no-store'
+            });
+            if (response.status === 422) throw new Error((await response.json()).message);
+            if (!response.ok || !response.headers.get('Content-Type')?.includes(type)) {
+                throw new Error('Không thể tải ảnh 3x4. Vui lòng thử lại.');
+            }
+            return response;
+        }
+
+        async function savePart(ids, number, total, button) {
+            button.disabled = true;
+            button.textContent = 'Đang tải phần ' + number + '/' + total;
             try {
-                const response = await fetch(this.dataset.url, {
-                    headers: { 'Accept': 'application/json' },
-                    cache: 'no-store'
-                });
-                if (response.status === 422) {
-                    throw new Error((await response.json()).message);
-                }
-                if (!response.ok || !response.headers.get('Content-Type')?.includes('application/zip')) {
-                    throw new Error('Không thể tải ảnh 3x4. Vui lòng thử lại.');
-                }
+                const url = new URL(download.dataset.url, location.href);
+                ids.forEach(id => url.searchParams.append('ids[]', id));
+                const response = await requestPhotos(url, 'application/zip');
                 const link = document.createElement('a');
                 link.href = URL.createObjectURL(await response.blob());
-                link.download = 'anh-3x4.zip';
+                link.download = total === 1 ? 'anh-3x4.zip' : 'anh-3x4-phan-' + number + '.zip';
                 link.click();
-                setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+                setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+                button.textContent = 'Tải lại phần ' + number;
+                button.className = 'btn btn-sm btn-outline-secondary ml-1 mt-1';
             } catch (err) {
-                alert(err.message || 'Tải ảnh thất bại.');
+                button.textContent = 'Thử lại phần ' + number + ' — ' + err.message;
+                button.className = 'btn btn-sm btn-outline-danger ml-1 mt-1';
             } finally {
-                this.disabled = false;
-                this.textContent = label;
+                button.disabled = false;
+            }
+        }
+
+        download.addEventListener('click', async function () {
+            download.disabled = true;
+            parts.replaceChildren();
+            status.textContent = 'Đang lấy danh sách ảnh…';
+            try {
+                const response = await requestPhotos(download.dataset.url, 'application/json');
+                const { parts: batches } = await response.json();
+                const total = batches.length;
+                status.textContent = total > 1
+                    ? 'Có ' + total + ' tệp ZIP. Hãy cho phép trình duyệt tải nhiều tệp. Nếu thiếu tệp, chọn phần cần tải lại.'
+                    : '';
+                for (const [index, ids] of batches.entries()) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'btn btn-sm btn-outline-primary ml-1 mt-1';
+                    const save = () => savePart(ids, index + 1, total, button);
+                    button.addEventListener('click', save);
+                    parts.append(button);
+                    await save();
+                }
+            } catch (err) {
+                status.textContent = err.message;
+            } finally {
+                download.disabled = false;
             }
         });
 
