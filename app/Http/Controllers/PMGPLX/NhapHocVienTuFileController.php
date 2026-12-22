@@ -412,6 +412,11 @@ class NhapHocVienTuFileController extends Controller
                     $personPayload = $row['nguoi_lx'];
                     unset($personPayload['MaDK'], $personPayload['NgayTao']);
 
+                    if (in_array($row['operation'], ['insert', 'enroll'], true)) {
+                        $row['ho_so']['SoNamLX'] = 0;
+                        $row['ho_so']['SoKmLXAnToan'] = 0;
+                    }
+
                     if ($row['operation'] === 'insert') {
                         $sameCccd = $db->table('NguoiLX')
                             ->where('SoCMT', $row['nguoi_lx']['SoCMT'])
