@@ -12,13 +12,10 @@ class MaDkBanCu
         return substr(trim($maKhoaHoc), 0, 5);
     }
 
-    /**
-     * Lấy mã ĐK bản cũ từ mã ĐK phần mềm mới — chỉ thay tiền tố mã khóa (vd. 44007 → 45003),
-     * giữ nguyên phần sau dấu - đầu (vd. 44007-20260831-000002 → 45003-20260831-000002).
-     */
     public static function mapFromSource(string $sourceMaDk, string $maKhoaHocDich): string
     {
         $targetPrefix = self::prefixFromMaKhoaHoc($maKhoaHocDich);
+        $sourceMaDk = trim($sourceMaDk);
         $dashPos = strpos($sourceMaDk, '-');
 
         if ($dashPos === false) {
@@ -26,6 +23,15 @@ class MaDkBanCu
         }
 
         $suffix = substr($sourceMaDk, $dashPos + 1);
+
+        if (preg_match('/^(\d{8})-(\d{6})$/D', $suffix, $parts)) {
+            $sequence = (int) $parts[2] + 1000;
+            if ($sequence > 999999) {
+                throw new \RuntimeException("Mã ĐK {$sourceMaDk} vượt quá 6 chữ số cuối sau khi cộng 1000.");
+            }
+
+            return sprintf('%s-%s-%06d', $targetPrefix, $parts[1], $sequence);
+        }
 
         return $targetPrefix.'-'.$suffix;
     }

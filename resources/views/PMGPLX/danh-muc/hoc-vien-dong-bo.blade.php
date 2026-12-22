@@ -205,7 +205,7 @@
                     Chọn <strong>Mã khóa học nguồn</strong> (phần mềm mới) — danh sách học viên bên trái sẽ hiện ngay.
                 </li>
                 <li class="mb-2">
-                    Chọn <strong>Khóa học đích</strong> (phần mềm cũ), bấm <strong>Xem trước</strong> — bảng bên phải hiện mã ĐK dự kiến (thay tiền tố mã khóa, phần số sau gộp liền).
+                    Chọn <strong>Khóa học đích</strong> (phần mềm cũ), bấm <strong>Xem trước</strong> — bảng bên phải hiện mã ĐK dự kiến (dùng tiền tố khóa đích, giữ nguyên ngày và cộng 1000 vào 6 số cuối).
                 </li>
                 <li class="mb-2">
                     Kiểm tra dòng vàng (<strong>Đã tồn tại</strong>): những mã ĐK đã có trên bản cũ sẽ được <strong>cập nhật</strong> khi đồng bộ lại; dòng không vàng là học viên sẽ được thêm mới.
@@ -382,7 +382,7 @@
                     </div>
                     <div class="card-body p-0">
                         @if ($maKhDich === '')
-                            <div class="p-3 text-muted">Chọn <strong>mã khóa học đích</strong> và bấm <strong>Xem trước</strong> để hiện mã ĐK dự kiến (thay tiền tố mã khóa).</div>
+                            <div class="p-3 text-muted">Chọn <strong>mã khóa học đích</strong> và bấm <strong>Xem trước</strong> để hiện mã ĐK dự kiến.</div>
                         @else
                             <div class="table-responsive hoc-vien-dong-bo-planned-scroll hoc-vien-dong-bo-preview">
                                 <table class="table table-sm table-bordered table-striped table-hover table-data mb-0 hoc-vien-dong-bo-table-dich">
@@ -525,7 +525,7 @@
                         </div>
                     @elseif ($canSync)
                         <div class="small text-muted mt-1">
-                            Mã ĐK: thay tiền tố khóa, giữ phần ngày-thứ tự (vd. <code>45003-20260831-000002</code>).
+                            Mã ĐK dùng tiền tố khóa đích, giữ nguyên ngày và cộng 1000 vào 6 số cuối (vd. <code>44007-20260324-094628</code> → <code>45003-20260324-095628</code>).
                             @if ($updateCount > 0)
                                 Dòng vàng = đã có trên bản cũ, sẽ cập nhật kèm giấy tờ.
                             @endif
