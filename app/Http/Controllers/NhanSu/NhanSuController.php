@@ -96,10 +96,12 @@ class NhanSuController extends Controller
         $item = NhanSu::query()->findOrFail($id);
         $data = $request->validate([
             'loai_ho_so' => ['required', 'string', Rule::in(NhanSu::LOAI_HO_SO)],
+            'ghi_chu' => ['nullable', 'string', 'max:200'],
             'tep' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ], [
             'loai_ho_so.required' => 'Chọn loại hồ sơ.',
             'loai_ho_so.in' => 'Loại hồ sơ không hợp lệ.',
+            'ghi_chu.max' => 'Tên hồ sơ không được vượt quá 200 ký tự.',
             'tep.required' => 'Chọn tệp hồ sơ.',
             'tep.mimes' => 'Chỉ nhận tệp PDF, JPG hoặc PNG.',
             'tep.max' => 'Tệp vượt quá 10 MB.',
@@ -115,6 +117,7 @@ class NhanSuController extends Controller
             $item->getConnection()->table('NhanSuHoSo')->insert([
                 'NhanSuId' => $id,
                 'LoaiHoSo' => $data['loai_ho_so'],
+                'TenHoSo' => $data['ghi_chu'] ?? null,
                 'TenTep' => mb_substr(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), 0, 120)
                     .'.'.$file->extension(),
                 'DuongDan' => $path,
