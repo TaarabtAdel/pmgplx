@@ -580,6 +580,14 @@ Route::prefix('nhan-su')->name('nhansu.')->group(function () {
         ->name('quan-ly-nhan-vien.trash');
     Route::post('/quan-ly-nhan-vien', [NhanSuController::class, 'store'])
         ->name('quan-ly-nhan-vien.store');
+    Route::get('/quan-ly-nhan-vien/{id}/sua', [NhanSuController::class, 'edit'])
+        ->whereNumber('id')->name('quan-ly-nhan-vien.edit');
+    Route::post('/quan-ly-nhan-vien/{id}/ho-so', [NhanSuController::class, 'storeDocument'])
+        ->whereNumber('id')->name('quan-ly-nhan-vien.documents.store');
+    Route::get('/quan-ly-nhan-vien/{id}/ho-so/{document}', [NhanSuController::class, 'downloadDocument'])
+        ->whereNumber(['id', 'document'])->name('quan-ly-nhan-vien.documents.download');
+    Route::delete('/quan-ly-nhan-vien/{id}/ho-so/{document}', [NhanSuController::class, 'destroyDocument'])
+        ->whereNumber(['id', 'document'])->name('quan-ly-nhan-vien.documents.destroy');
     Route::put('/quan-ly-nhan-vien/{id}', [NhanSuController::class, 'update'])
         ->whereNumber('id')
         ->name('quan-ly-nhan-vien.update');

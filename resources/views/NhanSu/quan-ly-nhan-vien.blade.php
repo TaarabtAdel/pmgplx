@@ -4,7 +4,6 @@
 
 @php
     $oldCreate = old('_form') === 'create';
-    $oldEdit = old('_form') === 'edit';
 @endphp
 
 @section('content')
@@ -86,19 +85,8 @@
                                     </span>
                                 </td>
                                 <td class="text-nowrap">
-                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 btn-sua"
-                                            data-id="{{ $row->Id }}"
-                                            data-ho-ten="{{ $row->HoTen }}"
-                                            data-ngay-sinh="{{ $row->NgaySinh?->format('Y-m-d') }}"
-                                            data-cccd="{{ $row->CCCD }}"
-                                            data-dia-chi="{{ $row->DiaChi }}"
-                                            data-hd-thu="{{ $row->NgayHdThuViec?->format('Y-m-d') }}"
-                                            data-so-hd-thu="{{ $row->SoHdThuViec }}"
-                                            data-hd-chinh="{{ $row->NgayHdChinhThuc?->format('Y-m-d') }}"
-                                            data-so-hd-chinh="{{ $row->SoHdChinhThuc }}"
-                                            data-thoi-han="{{ (int) $row->CoThoiHan }}"
-                                            data-loai="{{ $row->LoaiNhanVien }}"
-                                            title="Sửa">✎</button>
+                                    <a class="btn btn-sm btn-outline-primary py-0" title="Sửa" aria-label="Sửa {{ $row->HoTen }}"
+                                       href="{{ route('nhansu.quan-ly-nhan-vien.edit', ['id' => $row->Id, 'tab' => 'thong-tin', ...$filters]) }}">✎</a>
                                     <form method="POST" action="{{ route('nhansu.quan-ly-nhan-vien.destroy', $row->Id) }}" class="d-inline"
                                           onsubmit="return confirm('Chuyển «{{ $row->HoTen }}» vào thùng rác?');">
                                         @csrf
@@ -195,116 +183,10 @@
             </form>
         </div>
     </div>
-
-    {{-- Modal sửa --}}
-    <div class="modal fade" id="modalSuaNhanSu" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-lg" role="document">
-            <form method="POST" class="modal-content" id="form-sua-nhan-su">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="_form" value="edit">
-                <input type="hidden" name="tu_khoa_loc" value="{{ $filters['tu_khoa'] }}">
-                <input type="hidden" name="loai_loc" value="{{ $filters['loai'] }}">
-                <input type="hidden" name="thoi_han_loc" value="{{ $filters['thoi_han'] }}">
-                <div class="modal-header py-2">
-                    <h5 class="modal-title">Sửa nhân viên</h5>
-                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
-                </div>
-                <div class="modal-body">
-                    <div class="form-row">
-                        <div class="form-group col-md-6">
-                            <label>Họ tên <span class="text-danger">*</span></label>
-                            <input type="text" name="ho_ten" id="sua-ho-ten" class="form-control form-control-sm" maxlength="200" required
-                                   value="{{ $oldEdit ? old('ho_ten') : '' }}">
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label>Ngày sinh</label>
-                            <input type="date" name="ngay_sinh" id="sua-ngay-sinh" class="form-control form-control-sm"
-                                   value="{{ $oldEdit ? old('ngay_sinh') : '' }}">
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label>CCCD</label>
-                            <input type="text" name="cccd" id="sua-cccd" class="form-control form-control-sm" maxlength="20"
-                                   value="{{ $oldEdit ? old('cccd') : '' }}">
-                        </div>
-                        <div class="form-group col-md-12">
-                            <label>Địa chỉ</label>
-                            <input type="text" name="dia_chi" id="sua-dia-chi" class="form-control form-control-sm" maxlength="500"
-                                   value="{{ $oldEdit ? old('dia_chi') : '' }}">
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label>Ngày HĐ thử việc</label>
-                            <input type="date" name="ngay_hd_thu_viec" id="sua-hd-thu" class="form-control form-control-sm"
-                                   value="{{ $oldEdit ? old('ngay_hd_thu_viec') : '' }}">
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label>Số HĐ thử việc</label>
-                            <input type="text" name="so_hd_thu_viec" id="sua-so-hd-thu" class="form-control form-control-sm" maxlength="100"
-                                   value="{{ $oldEdit ? old('so_hd_thu_viec') : '' }}">
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label>Ngày HĐ chính thức</label>
-                            <input type="date" name="ngay_hd_chinh_thuc" id="sua-hd-chinh" class="form-control form-control-sm"
-                                   value="{{ $oldEdit ? old('ngay_hd_chinh_thuc') : '' }}">
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label>Số HĐ chính thức</label>
-                            <input type="text" name="so_hd_chinh_thuc" id="sua-so-hd-chinh" class="form-control form-control-sm" maxlength="100"
-                                   value="{{ $oldEdit ? old('so_hd_chinh_thuc') : '' }}">
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label>Thời hạn</label>
-                            <select name="co_thoi_han" id="sua-thoi-han" class="form-control form-control-sm">
-                                <option value="0" @selected($oldEdit ? old('co_thoi_han', '0') === '0' : true)>Không</option>
-                                <option value="1" @selected($oldEdit && old('co_thoi_han') === '1')>Có</option>
-                            </select>
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label>Nhân viên <span class="text-danger">*</span></label>
-                            <select name="loai_nhan_vien" id="sua-loai" class="form-control form-control-sm" required>
-                                @foreach ($loaiOptions as $ma => $ten)
-                                    <option value="{{ $ma }}" @selected(($oldEdit ? old('loai_nhan_vien', 'chinh') : 'chinh') === $ma)>{{ $ten }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
-                    <button type="submit" class="btn btn-navy">Lưu</button>
-                </div>
-            </form>
-        </div>
-    </div>
 @endsection
 
-@push('scripts')
-<script>
-(function () {
-    document.querySelectorAll('.btn-sua').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var d = btn.dataset;
-            var form = document.getElementById('form-sua-nhan-su');
-            form.action = @json(url('/nhan-su/quan-ly-nhan-vien')) + '/' + d.id;
-            document.getElementById('sua-ho-ten').value = d.hoTen || '';
-            document.getElementById('sua-ngay-sinh').value = d.ngaySinh || '';
-            document.getElementById('sua-cccd').value = d.cccd || '';
-            document.getElementById('sua-dia-chi').value = d.diaChi || '';
-            document.getElementById('sua-hd-thu').value = d.hdThu || '';
-            document.getElementById('sua-so-hd-thu').value = d.soHdThu || '';
-            document.getElementById('sua-hd-chinh').value = d.hdChinh || '';
-            document.getElementById('sua-so-hd-chinh').value = d.soHdChinh || '';
-            document.getElementById('sua-thoi-han').value = d.thoiHan === '1' ? '1' : '0';
-            document.getElementById('sua-loai').value = d.loai || 'chinh';
-            $('#modalSuaNhanSu').modal('show');
-        });
-    });
-    @if ($oldCreate && $errors->any())
-        $('#modalThemNhanSu').modal('show');
-    @endif
-    @if ($oldEdit && $errors->any())
-        $('#modalSuaNhanSu').modal('show');
-    @endif
-})();
-</script>
-@endpush
+@if ($oldCreate && $errors->any())
+    @push('scripts')
+        <script>$('#modalThemNhanSu').modal('show');</script>
+    @endpush
+@endif

@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\NhanSu\NhanSu;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use League\Flysystem\UnableToDeleteFile;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -66,6 +69,105 @@ class NhanSuController extends Controller
             ->with('success', 'Đã thêm nhân viên '.$data['HoTen'].'.');
     }
 
+    public function edit(Request $request, int $id): View
+    {
+        $item = NhanSu::query()->findOrFail($id);
+
+        $hoSo = $request->query('tab') === 'ho-so';
+        $data = [
+            'item' => $item,
+            'filters' => self::boLoc($request),
+            'hoSo' => $hoSo,
+        ];
+
+        if ($hoSo) {
+            $data['loaiHoSo'] = NhanSu::LOAI_HO_SO;
+            $data['documents'] = $item->getConnection()->table('NhanSuHoSo')
+                ->where('NhanSuId', $id)->orderByDesc('Id')->get();
+        } else {
+            $data['loaiOptions'] = NhanSu::LOAI_NHAN_VIEN;
+        }
+
+        return view('NhanSu.sua-nhan-vien', $data);
+    }
+
+    public function storeDocument(Request $request, int $id): RedirectResponse
+    {
+        $item = NhanSu::query()->findOrFail($id);
+        $data = $request->validate([
+            'loai_ho_so' => ['required', 'string', Rule::in(NhanSu::LOAI_HO_SO)],
+            'tep' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+        ], [
+            'loai_ho_so.required' => 'Chọn loại hồ sơ.',
+            'loai_ho_so.in' => 'Loại hồ sơ không hợp lệ.',
+            'tep.required' => 'Chọn tệp hồ sơ.',
+            'tep.mimes' => 'Chỉ nhận tệp PDF, JPG hoặc PNG.',
+            'tep.max' => 'Tệp vượt quá 10 MB.',
+        ]);
+
+        $file = $data['tep'];
+        $path = $file->store("nhan-su/$id", 'local');
+        if (! $path) {
+            return back()->withErrors(['tep' => 'Không lưu được tệp.'])->withInput();
+        }
+
+        try {
+            $item->getConnection()->table('NhanSuHoSo')->insert([
+                'NhanSuId' => $id,
+                'LoaiHoSo' => $data['loai_ho_so'],
+                'TenTep' => mb_substr(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), 0, 120)
+                    .'.'.$file->extension(),
+                'DuongDan' => $path,
+                'NgayTao' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($path);
+            throw $e;
+        }
+
+        return redirect()->route('nhansu.quan-ly-nhan-vien.edit', [
+            'id' => $id, 'tab' => 'ho-so', ...self::boLoc($request),
+        ])->with('success', 'Đã thêm hồ sơ.');
+    }
+
+    public function downloadDocument(int $id, int $document): StreamedResponse
+    {
+        $item = NhanSu::query()->findOrFail($id);
+        $row = $item->getConnection()->table('NhanSuHoSo')
+            ->where('NhanSuId', $id)->where('Id', $document)->first();
+        $disk = Storage::disk('local');
+        abort_unless($row && $disk->exists($row->DuongDan), 404);
+
+        return $disk->download($row->DuongDan, $row->TenTep, ['Cache-Control' => 'private, no-store']);
+    }
+
+    public function destroyDocument(Request $request, int $id, int $document): RedirectResponse
+    {
+        $db = NhanSu::query()->findOrFail($id)->getConnection();
+        $redirect = redirect()->route('nhansu.quan-ly-nhan-vien.edit', [
+            'id' => $id, 'tab' => 'ho-so', ...self::boLoc($request),
+        ]);
+
+        try {
+            $db->transaction(function () use ($db, $id, $document) {
+                $query = $db->table('NhanSuHoSo')->where('NhanSuId', $id)->where('Id', $document);
+                $row = $query->lockForUpdate()->first();
+                abort_unless($row, 404);
+
+                $query->delete();
+                if (! Storage::disk('local')->delete($row->DuongDan)) {
+                    throw UnableToDeleteFile::atLocation($row->DuongDan);
+                }
+            });
+        } catch (UnableToDeleteFile $e) {
+            report($e);
+
+            return $redirect->with('error', 'Không xóa được tệp. Vui lòng thử lại.');
+        }
+
+        return $redirect->with('success', 'Đã xóa hồ sơ.');
+    }
+
     public function update(Request $request, int $id): RedirectResponse
     {
         $item = NhanSu::query()->findOrFail($id);
@@ -115,6 +217,7 @@ class NhanSuController extends Controller
         $item = NhanSu::onlyTrashed()->findOrFail($id);
         $ten = $item->HoTen;
         $item->forceDelete();
+        Storage::disk('local')->deleteDirectory("nhan-su/$id");
 
         return redirect()
             ->route('nhansu.quan-ly-nhan-vien.trash')

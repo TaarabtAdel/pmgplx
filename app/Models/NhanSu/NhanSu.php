@@ -18,7 +18,16 @@ class NhanSu extends Model
 
     public const LOAI_NHAN_VIEN = [
         self::LOAI_CHINH => 'Chính',
-        self::LOAI_LUU_LUONG => 'Lưu lượng',
+        self::LOAI_LUU_LUONG => 'Khác',
+    ];
+
+    public const LOAI_HO_SO = [
+        'CCCD',
+        'Hợp đồng thử việc',
+        'Hợp đồng lao động',
+        'Bằng cấp',
+        'Chứng chỉ',
+        'Giấy khám sức khỏe',
     ];
 
     protected $connection = 'sqlsrv_manhlinh';
