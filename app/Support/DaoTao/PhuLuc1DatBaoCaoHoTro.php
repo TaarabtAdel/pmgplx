@@ -5,6 +5,7 @@ namespace App\Support\DaoTao;
 use App\Models\DaoTao\DatDieuKienDat;
 use App\Models\DaoTao\DatDSPhien;
 use App\Models\PMGPLX\NguoiLX;
+use App\Models\PMGPLX\NguoiLXHoSo;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -63,6 +64,7 @@ final class PhuLuc1DatBaoCaoHoTro
         $ctx = self::taiPhienVaKiemTra($filters);
         $theoHv = self::nhomTheoHocVien($ctx['sessions']);
         $out = [];
+        $ketLuan = self::ketLuanToanKhoa($filters['ma_khoa_hoc']);
         foreach ($theoHv as $maHv => $phien) {
             $tom = self::baoCaoMotHocVien($maHv, $phien, $ctx['violationsById']);
             $out[] = [
@@ -72,9 +74,36 @@ final class PhuLuc1DatBaoCaoHoTro
                 'so_phien' => count($tom['phien']),
                 'tong_gio' => $tom['tong_thoi_gian'],
                 'tong_km' => $tom['tong_quang_duong'],
-                'ket_luan' => self::ketLuanChuongTrinh($maHv, $tom['hang_dao_tao'], $phien, $ctx['violationsById']),
+                'ket_luan' => $ketLuan[$maHv][$tom['loai_khoa_hoc']] ?? 'Chưa đạt',
             ];
         }
+        // Khi lọc phiên, chỉ giữ học viên có phiên khớp bộ lọc.
+        $maKh = $filters['ma_khoa_hoc'] ?? '';
+        $boLocKhac = array_diff_key($filters, ['ma_khoa_hoc' => true]);
+        if ($maKh !== '' && ! array_filter($boLocKhac, static fn ($v) => ! in_array($v, ['', null, false, []], true))) {
+            $hoSos = NguoiLXHoSo::query()
+                ->where('MaKhoaHoc', $maKh)
+                ->select('MaDK')->distinct()
+                ->with('nguoiLX:MaDK,HoVaTen,HoDemNLX,TenNLX')
+                ->get();
+
+            foreach ($hoSos as $hoSo) {
+                $maHv = trim((string) $hoSo->MaDK);
+                if ($maHv === '' || isset($theoHv[$maHv])) {
+                    continue;
+                }
+                $out[] = [
+                    'ma_hoc_vien' => $maHv,
+                    'ma_loc' => DatDSPhienBoLoc::composeMaHocVienValue($maHv, $maKh),
+                    'ho_ten' => $hoSo->nguoiLX?->ho_ten ?? '',
+                    'so_phien' => 0,
+                    'tong_gio' => 0.0,
+                    'tong_km' => 0.0,
+                    'ket_luan' => 'Chưa đạt',
+                ];
+            }
+        }
+
         usort($out, static fn (array $a, array $b): int => self::soSanhHoTenTheoTen(
             (string) ($a['ho_ten'] ?? ''),
             (string) ($b['ho_ten'] ?? '')
@@ -200,6 +229,7 @@ final class PhuLuc1DatBaoCaoHoTro
      *   ma_khoa_hoc: string,
      *   ten_khoa_hoc: string,
      *   hang_dao_tao: string,
+     *   loai_khoa_hoc: string,
      * }
      */
     public static function baoCaoMotHocVien(
@@ -264,7 +294,29 @@ final class PhuLuc1DatBaoCaoHoTro
             'ma_khoa_hoc' => $maKhoa,
             'ten_khoa_hoc' => $tenKhoa,
             'hang_dao_tao' => $hangIn,
+            'loai_khoa_hoc' => $hang,
         ];
+    }
+
+    /**
+     * Bộ lọc phụ lục chỉ giới hạn các phiên hiển thị. Đánh giá như trang Tổng hợp học viên.
+     * @return array<string, array<string, string>> Mã học viên → loại khóa DAT → kết luận
+     */
+    public static function ketLuanToanKhoa(string $maKhoaHoc): array
+    {
+        $dieuKien = DatDieuKienDat::query()->orderBy('ThuTu')->orderBy('Hang')->get()->keyBy('Hang');
+        $rows = DatHocVienTongHop::aggregatedHocVien(['ma_khoa_hoc' => $maKhoaHoc], $dieuKien);
+        $ketLuan = [];
+        foreach ($rows as $row) {
+            $pass = DatHocVienTongHop::datChuongTrinh($row, $dieuKien->get($row->LoaiKhoaHoc));
+            $ketLuan[trim((string) $row->MaHocVien)][trim((string) $row->LoaiKhoaHoc)] = match ($pass) {
+                true => 'Đạt',
+                false => 'Chưa đạt',
+                null => '—',
+            };
+        }
+
+        return $ketLuan;
     }
 
     /**

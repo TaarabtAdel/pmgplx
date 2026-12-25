@@ -186,6 +186,7 @@ class DatCabinPhuLuc1Controller extends Controller
                 $items[] = [
                     'ma' => $ma,
                     'ten' => Utf8::sanitize((string) ($row['ho_ten'] ?? $ma)),
+                    'ket_luan' => $row['ket_luan'] ?? null,
                 ];
             }
 
@@ -249,7 +250,7 @@ class DatCabinPhuLuc1Controller extends Controller
             $pages = PhuLuc1TongPdfSession::pagesDir($dir);
             @mkdir($pages, 0755, true);
             $docx = $pages.DIRECTORY_SEPARATOR.sprintf('%04d-%s', $done + 1, PhuLuc1DatCabinDocx::tenFile($ma));
-            $this->xuatMotHocVien($ma, (array) ($job['filters'] ?? []), (string) $job['ngay_bao_cao'], $docx);
+            $this->xuatMotHocVien($ma, (array) ($job['filters'] ?? []), (string) $job['ngay_bao_cao'], $docx, $items[$done]['ket_luan'] ?? null);
 
             $files = $job['files'] ?? [];
             $files[] = $docx;
@@ -486,7 +487,7 @@ class DatCabinPhuLuc1Controller extends Controller
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function xuatMotHocVien(string $maHv, array $filters, string $ngayBaoCao, string $out): void
+    private function xuatMotHocVien(string $maHv, array $filters, string $ngayBaoCao, string $out, ?string $ketLuan = null): void
     {
         $ctx = HoTro::taiPhienVaKiemTra($filters);
         $theoHv = HoTro::nhomTheoHocVien($ctx['sessions']);
@@ -509,7 +510,7 @@ class DatCabinPhuLuc1Controller extends Controller
             'phien' => $tomTat['phien'],
             'tong_thoi_gian' => $tomTat['tong_thoi_gian'],
             'tong_quang_duong' => $tomTat['tong_quang_duong'],
-            'ket_luan' => HoTro::ketLuanChuongTrinh($maHv, $tomTat['hang_dao_tao'], $phien, $ctx['violationsById']),
+            'ket_luan' => $ketLuan ?? HoTro::ketLuanToanKhoa($filters['ma_khoa_hoc'])[$maHv][$tomTat['loai_khoa_hoc']] ?? 'Chưa đạt',
         ], $out);
     }
 }

@@ -20,7 +20,8 @@
                 Mẫu Word <code>bao-cao-hoc-vien-dat.goc.docx</code> chỉ là khung — dữ liệu phiên lấy từ
                 <a href="{{ route('daotao.pdt.dat.quan-ly-phien') }}" target="_blank" rel="noopener">Quản lý phiên DAT</a>
                 với <strong>cùng tham số lọc</strong> (mã khóa, học viên <code>mã HV|mã khóa</code>, từ–đến ngày, Đạt/Không đạt, …).
-                Phiên không đạt → ghi chú <strong>Loại</strong>; tổng giờ/km chỉ cộng phiên đạt.
+                Phiên không đạt → ghi chú <strong>Loại</strong>; tổng giờ/km chỉ cộng phiên đạt trong bộ lọc.
+                <strong>Kết luận CT</strong> tính trên tất cả phiên đạt của học viên trong khóa, kể cả phiên ngoài bộ lọc.
                 Xuất nhiều học viên → <strong>một file PDF</strong> (LibreOffice + gộp trang, giống nhập XML biên bản).
             </div>
 
@@ -75,7 +76,7 @@
                             </select>
                         </div>
                         <div class="form-group col-md-2">
-                            <label class="small text-muted mb-1">Đạt</label>
+                            <label class="small text-muted mb-1">Trạng thái phiên DAT</label>
                             <select name="dat" class="form-control form-control-sm" @disabled(! $canAnalyzeViolations)>
                                 <option value="" @selected(($filters['dat'] ?? '') === '')>— Tất cả —</option>
                                 <option value="dat" @selected(($filters['dat'] ?? '') === 'dat')>Đạt</option>
@@ -123,7 +124,7 @@
 
     <div class="card card-panel">
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
-            <span>Danh sách học viên (theo phiên đã lọc)</span>
+            <span>Danh sách học viên</span>
             <span class="small text-muted">
                 @if (($filters['ma_khoa_hoc'] ?? '') === '')
                     Chọn khóa học rồi bấm Lọc
@@ -145,14 +146,14 @@
                 <input type="hidden" name="ngay_bao_cao" value="{{ $ngay_bao_cao }}" id="hidden_ngay_bao_cao">
 
                 <div class="mb-2">
-                    <button type="button" class="btn btn-navy btn-sm" id="btn-xuat-pdf-pl1" @disabled(count($hocViens) === 0)>
+                    <button type="button" class="btn btn-navy btn-sm" id="btn-xuat-pdf-pl1" @disabled(! $tongPhienLoc)>
                         Xuất PDF tổng
                     </button>
-                    <button type="submit" class="btn btn-outline-secondary btn-sm ml-1" @disabled(count($hocViens) === 0)
+                    <button type="submit" class="btn btn-outline-secondary btn-sm ml-1" @disabled(! $tongPhienLoc)
                             title="Tải ZIP từng file Word (không gộp PDF)">
                         Xuất ZIP Word
                     </button>
-                    <span class="small text-muted ml-2" id="pl1-chon-count">Đã chọn: 0 (bỏ chọn = xuất cả bảng)</span>
+                    <span class="small text-muted ml-2" id="pl1-chon-count">Đã chọn: 0 (bỏ chọn để xuất tất cả học viên có phiên DAT)</span>
                 </div>
 
                 <div class="table-responsive">
@@ -190,7 +191,9 @@
                             @endphp
                             <tr>
                                 <td class="text-center align-middle">
-                                    <input type="checkbox" class="chk-hv-pl1" name="ma_hoc_vien_chon[]" value="{{ $row['ma_loc'] }}">
+                                    @if ($row['so_phien'] > 0)
+                                        <input type="checkbox" class="chk-hv-pl1" name="ma_hoc_vien_chon[]" value="{{ $row['ma_loc'] }}">
+                                    @endif
                                 </td>
                                 <td>{{ $i + 1 }}</td>
                                 <td><code>{{ $row['ma_hoc_vien'] }}</code></td>
@@ -200,8 +203,12 @@
                                 <td class="text-right">{{ \App\Support\DaoTao\DatHocVienTongHop::formatNumber($row['tong_km']) }}</td>
                                 <td>{{ $row['ket_luan'] }}</td>
                                 <td class="text-nowrap">
-                                    <a href="{{ route('qldtoto.4-dat-cabin-phu-luc-1.export-mot', $queryXuat) }}"
+                                    @if ($row['so_phien'] > 0)
+                                        <a href="{{ route('qldtoto.4-dat-cabin-phu-luc-1.export-mot', $queryXuat) }}"
                                        class="btn btn-sm btn-outline-success">Xuất Word</a>
+                                    @else
+                                        <span class="text-muted">Chưa có phiên DAT</span>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -258,12 +265,12 @@
     var $boxes = $('.chk-hv-pl1');
     var $count = $('#pl1-chon-count');
     var $btnPdf = $('#btn-xuat-pdf-pl1');
-    var rowCount = @json(count($hocViens));
+    var rowCount = $boxes.length;
     var running = false;
 
     function capNhatDem() {
         var n = $('.chk-hv-pl1:checked').length;
-        $count.text('Đã chọn: ' + n + ' (bỏ chọn = xuất cả bảng)');
+        $count.text('Đã chọn: ' + n + ' (bỏ chọn để xuất tất cả học viên có phiên DAT)');
         $btnPdf.prop('disabled', running || rowCount < 1);
     }
     $all.on('change', function () { $boxes.prop('checked', $all.prop('checked')); capNhatDem(); });

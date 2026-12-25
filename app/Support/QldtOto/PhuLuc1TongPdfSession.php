@@ -9,7 +9,7 @@ use RuntimeException;
 final class PhuLuc1TongPdfSession
 {
     /**
-     * @param  list<array{ma: string, ten: string}>  $items
+     * @param  list<array{ma: string, ten: string, ket_luan: ?string}>  $items
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */

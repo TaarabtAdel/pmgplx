@@ -20,6 +20,7 @@ final class PhuLuc1DatCabinZip
     ): int {
         $ctx = PhuLuc1DatBaoCaoHoTro::taiPhienVaKiemTra($filters);
         $theoHv = PhuLuc1DatBaoCaoHoTro::nhomTheoHocVien($ctx['sessions']);
+        $ketLuan = PhuLuc1DatBaoCaoHoTro::ketLuanToanKhoa($filters['ma_khoa_hoc']);
         $ngaySinh = PhuLuc1DatBaoCaoHoTro::ngaySinhTheoMaHocVien($maHocViens);
 
         @mkdir(dirname($outputZipPath), 0755, true);
@@ -58,12 +59,7 @@ final class PhuLuc1DatCabinZip
                 'phien' => $tomTat['phien'],
                 'tong_thoi_gian' => $tomTat['tong_thoi_gian'],
                 'tong_quang_duong' => $tomTat['tong_quang_duong'],
-                'ket_luan' => PhuLuc1DatBaoCaoHoTro::ketLuanChuongTrinh(
-                    $maHv,
-                    $tomTat['hang_dao_tao'],
-                    $phien,
-                    $ctx['violationsById'],
-                ),
+                'ket_luan' => $ketLuan[$maHv][$tomTat['loai_khoa_hoc']] ?? 'Chưa đạt',
             ];
 
             $tmp = sys_get_temp_dir().'/'.uniqid('pl1-', true).'.docx';
