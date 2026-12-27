@@ -1,0 +1,68 @@
+@extends('PMGPLX.layouts.quan-ly')
+@section('title', $title)
+@section('content')
+<div class="card card-panel w-100">
+    <div class="card-header">{{ $item ? 'Cập nhật' : 'Thêm' }} {{ mb_strtolower($title) }}</div>
+    <form class="card-body" method="post" enctype="multipart/form-data"
+          action="{{ $item ? route($prefix.'update', $item->Id) : route($prefix.'store') }}">
+        @csrf
+        @if ($item)
+            @method('PUT')
+        @endif
+        @if ($errors->any())
+            <div class="alert alert-danger">{{ $errors->first() }}</div>
+        @endif
+        <div class="row">
+            @foreach ($fields as $key => [$label, $type, $rule])
+                @php
+                    $value = old($key, $item->$key ?? '');
+                    $required = str_starts_with($rule, 'required');
+                @endphp
+                <div class="form-group {{ $type === 'textarea' ? 'col-12' : 'col-md-6' }}">
+                    <label for="{{ $key }}">{{ $label }} @if ($required)<span class="text-danger">*</span>@endif</label>
+                    @if ($type === 'textarea')
+                        <textarea class="form-control" name="{{ $key }}" id="{{ $key }}" rows="3" @required($required)>{{ $value }}</textarea>
+                    @elseif ($type === 'select')
+                        <select class="form-control" name="{{ $key }}" id="{{ $key }}" required>
+                            @foreach ($statuses as $status)
+                                <option @selected($value === $status)>{{ $status }}</option>
+                            @endforeach
+                        </select>
+                    @else
+                        <input class="form-control" name="{{ $key }}" id="{{ $key }}" type="{{ $type }}"
+                            value="{{ $type === 'date' ? substr($value, 0, 10) : $value }}" @required($required)
+                            @if ($key === 'So') placeholder="Ví dụ 001" @endif
+                            @if ($key === 'KyHieu') placeholder="Ví dụ CV-ML" @endif
+                            @if ($type === 'number') min="1" max="999999" @endif>
+                    @endif
+                    @error($key)<small class="text-danger">{{ $message }}</small>@enderror
+                </div>
+            @endforeach
+        </div>
+        <h5 class="border-top pt-3">Tệp đính kèm</h5>
+        <p class="small text-muted">Mỗi lần lưu có thể thêm tối đa 10 tệp mỗi nhóm, 10 MB mỗi tệp. Các tệp cũ được giữ lại trừ khi bạn chọn gỡ.</p>
+        <div class="row">
+            @foreach ($groups as $group => [$label, $extensions])
+                <div class="col-md-6 mb-3">
+                    <div class="border rounded p-3 h-100">
+                        <label class="font-weight-bold" for="{{ $group }}">{{ $label }}</label>
+                        @foreach ($files->get($group, []) as $file)
+                            <div class="d-flex justify-content-between border-bottom mb-2">
+                                <a class="text-break" href="{{ route($prefix.'download', [$item->Id, $file->Id]) }}">{{ $file->TenTep }}</a>
+                                <label class="text-danger text-nowrap ml-2">
+                                    <input type="checkbox" name="remove[]" value="{{ $file->Id }}"> Gỡ khi lưu
+                                </label>
+                            </div>
+                        @endforeach
+                        <input class="form-control-file" type="file" multiple id="{{ $group }}" name="{{ $group }}[]"
+                               accept=".{{ str_replace(',', ',.', $extensions) }}">
+                        <small class="form-text text-muted">{{ strtoupper(str_replace(',', ', ', $extensions)) }}</small>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+        <button class="btn btn-primary">Lưu công văn</button>
+        <a class="btn btn-light" href="{{ route($prefix.'index') }}">Quay lại sổ</a>
+    </form>
+</div>
+@endsection

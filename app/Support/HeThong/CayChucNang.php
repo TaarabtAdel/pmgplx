@@ -305,6 +305,12 @@ final class CayChucNang
                 ],
             ],
             [
+                'khoa' => 'van-thu', 'title' => 'Văn Thư', 'children' => [
+                    ['khoa' => 'cong-van-den', 'title' => 'Công văn đến', 'route' => 'vanthu.den.index', 'active' => ['vanthu.den.*']],
+                    ['khoa' => 'cong-van-di', 'title' => 'Công văn đi', 'route' => 'vanthu.di.index', 'active' => ['vanthu.di.*']],
+                ],
+            ],
+            [
                 'khoa' => 'he-thong', 'title' => 'Hệ Thống', 'children' => [
                     ['khoa' => 'nguoi-dung', 'title' => 'Người dùng', 'route' => 'hethong.nguoi-dung.index', 'active' => ['hethong.nguoi-dung.*']],
                     ['khoa' => 'vai-tro', 'title' => 'Vai trò', 'children' => [

@@ -639,3 +639,17 @@ Route::prefix('pmgplxold')->name('pmgplxold.')->group(function () {
     Route::match(['get', 'post'], '/danh-muc/hoc-vien/xuat-excel', [OldDanhSachHocVienController::class, 'export'])
         ->name('dm.hoc-vien.export');
 });
+
+foreach (['den', 'di'] as $loai) {
+    Route::prefix("van-thu/cong-van-$loai")->name("vanthu.$loai.")
+        ->controller(\App\Http\Controllers\CongVanController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/them', 'form')->name('create');
+            Route::post('/', 'save')->name('store');
+            Route::get('/{id}/sua', 'form')->whereNumber('id')->name('edit');
+            Route::put('/{id}', 'save')->whereNumber('id')->name('update');
+            Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+            Route::get('/{id}/tep/{tep}', 'download')->whereNumber(['id', 'tep'])->name('download');
+        });
+}
