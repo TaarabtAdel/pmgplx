@@ -4,7 +4,9 @@
 
 @section('content')
     <div class="card card-panel">
-        <div class="card-header">Nhập kết quả sát hạch</div>
+        <div class="card-header">Nhập kết quả sát hạch
+            <a class="btn btn-sm btn-primary float-right" href="{{ route('daotao.pdt.bc.thu-tien-hoc-vien.nhap') }}">Nhập file thu tiền</a>
+        </div>
         <div class="card-body">
             @if (session('success'))
                 <div class="alert alert-success">{{ session('success') }}</div>

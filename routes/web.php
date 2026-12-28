@@ -32,6 +32,7 @@ use App\Http\Controllers\DaoTao\NhapFileSoPhanCongGiaoVienController;
 use App\Http\Controllers\DaoTao\NhapFileTienDoDaoTaoController;
 use App\Http\Controllers\DaoTao\NhapKetQuaDaoTaoController;
 use App\Http\Controllers\DaoTao\NhapKetQuaSatHachController;
+use App\Http\Controllers\DaoTao\NhapThuTienController;
 use App\Http\Controllers\DaoTao\NhapKetQuaTotNghiepBanCuController;
 use App\Http\Controllers\DaoTao\NhapXmlBienBanTongHopController;
 use App\Http\Controllers\DaoTao\ThuTienHocVienController;
@@ -313,6 +314,10 @@ Route::prefix('daotao')->name('daotao.')->group(function () {
     Route::get('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-dao-tao/huy', [NhapKetQuaDaoTaoController::class, 'cancel'])
         ->name('pdt.cong-cu-nhap.nhap-ket-qua-dao-tao.cancel');
 
+    Route::match(['get', 'post'], '/phong-dao-tao/cong-cu-nhap/nhap-thu-tien', [NhapThuTienController::class, 'index'])
+        ->name('pdt.bc.thu-tien-hoc-vien.nhap');
+    Route::post('/phong-dao-tao/cong-cu-nhap/nhap-thu-tien/xac-nhan', [NhapThuTienController::class, 'confirm'])
+        ->name('pdt.bc.thu-tien-hoc-vien.nhap.confirm');
     Route::get('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-sat-hach', [NhapKetQuaSatHachController::class, 'create'])
         ->name('pdt.cong-cu-nhap.nhap-ket-qua-sat-hach');
     Route::get('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-sat-hach/mau', [NhapKetQuaSatHachController::class, 'downloadMau'])
