@@ -66,6 +66,9 @@
                     <a href="{{ route('daotao.pdt.cong-cu-nhap.nhap-ket-qua-sat-hach') }}" class="list-group-item list-group-item-action pl-4">
                         Nhập kết quả sát hạch
                     </a>
+                    <a href="{{ route('daotao.pdt.cong-cu-nhap.nhap-thu-tien') }}" class="list-group-item list-group-item-action pl-4">
+                        Nhập file thu tiền
+                    </a>
                     <a href="{{ route('daotao.pdt.cong-cu-nhap.nhap-ket-qua-tot-nghiep-vao-phan-mem-cu') }}" class="list-group-item list-group-item-action pl-4">
                         Nhập kết quả tốt nghiệp vào phần mềm cũ
                     </a>

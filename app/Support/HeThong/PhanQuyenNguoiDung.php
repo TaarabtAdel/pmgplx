@@ -90,6 +90,11 @@ final class PhanQuyenNguoiDung
                 );
         }
 
+        // Giữ quyền nhập file của người đã có quyền quản lý thu tiền.
+        if (isset(self::$cache[$id]['phong-dao-tao/bao-cao/thu-tien'])) {
+            self::$cache[$id]['phong-dao-tao/cong-cu-nhap/thu-tien'] = true;
+        }
+
         return self::$cache[$id];
     }
 

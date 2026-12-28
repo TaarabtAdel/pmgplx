@@ -315,9 +315,9 @@ Route::prefix('daotao')->name('daotao.')->group(function () {
         ->name('pdt.cong-cu-nhap.nhap-ket-qua-dao-tao.cancel');
 
     Route::match(['get', 'post'], '/phong-dao-tao/cong-cu-nhap/nhap-thu-tien', [NhapThuTienController::class, 'index'])
-        ->name('pdt.bc.thu-tien-hoc-vien.nhap');
+        ->name('pdt.cong-cu-nhap.nhap-thu-tien');
     Route::post('/phong-dao-tao/cong-cu-nhap/nhap-thu-tien/xac-nhan', [NhapThuTienController::class, 'confirm'])
-        ->name('pdt.bc.thu-tien-hoc-vien.nhap.confirm');
+        ->name('pdt.cong-cu-nhap.nhap-thu-tien.confirm');
     Route::get('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-sat-hach', [NhapKetQuaSatHachController::class, 'create'])
         ->name('pdt.cong-cu-nhap.nhap-ket-qua-sat-hach');
     Route::get('/phong-dao-tao/cong-cu-nhap/nhap-ket-qua-sat-hach/mau', [NhapKetQuaSatHachController::class, 'downloadMau'])

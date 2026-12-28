@@ -15,7 +15,7 @@ use Throwable;
 
 class NhapThuTienController extends Controller
 {
-    private const ROUTE = 'daotao.pdt.bc.thu-tien-hoc-vien.nhap';
+    private const ROUTE = 'daotao.pdt.cong-cu-nhap.nhap-thu-tien';
 
     public function index(Request $request)
     {
