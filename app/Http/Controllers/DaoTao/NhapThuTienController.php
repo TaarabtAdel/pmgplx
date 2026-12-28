@@ -77,9 +77,11 @@ class NhapThuTienController extends Controller
                 1 => '',
                 default => 'Khớp nhiều hồ sơ',
             };
+            if (count($found) === 1) {
+                $row['name'] = reset($found);
+            }
             if (! $row['error']) {
                 $row['id'] = array_key_first($found);
-                $row['name'] = reset($found);
                 $seen[$row['hash']] = 'Trùng trong file';
             }
         }
