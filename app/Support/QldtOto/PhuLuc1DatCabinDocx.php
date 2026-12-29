@@ -65,7 +65,6 @@ final class PhuLuc1DatCabinDocx
             $processor->setValue('hang_dao_tao', self::esc($data['hang_dao_tao'] ?? ''));
             $processor->setValue('co_so_dao_tao', self::esc(PhuLuc1DatBaoCaoHoTro::CO_SO));
             self::ganAnhHocVien($processor, $data, $workDir);
-            $processor->setValue('stt', '1');
 
             $processor->cloneRow('ma_phien', count($phien));
             foreach ($phien as $i => $row) {
