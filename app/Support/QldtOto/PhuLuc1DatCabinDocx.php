@@ -19,6 +19,7 @@ final class PhuLuc1DatCabinDocx
 
     /**
      * @param  array{
+     *   stt_hoc_vien: int,
      *   ngay_bao_cao: string,
      *   ho_ten: string,
      *   ma_hoc_vien: string,
@@ -67,6 +68,8 @@ final class PhuLuc1DatCabinDocx
             self::ganAnhHocVien($processor, $data, $workDir);
 
             $processor->cloneRow('ma_phien', count($phien));
+            // Sau cloneRow, chỉ STT góc trang còn dùng biến không có hậu tố #n.
+            $processor->setValue('stt', (string) $data['stt_hoc_vien']);
             foreach ($phien as $i => $row) {
                 $n = $i + 1;
                 $processor->setValue('stt#'.$n, (string) ($row['stt'] ?? $n));

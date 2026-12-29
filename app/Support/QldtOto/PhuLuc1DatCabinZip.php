@@ -10,17 +10,17 @@ final class PhuLuc1DatCabinZip
 {
     /**
      * @param  array<string, mixed>  $filters
-     * @param  list<string>  $maHocViens
+     * @param  list<array{ma_hoc_vien:string, stt:int, ket_luan:string}>  $rows
      */
     public static function taiZip(
         array $filters,
-        array $maHocViens,
+        array $rows,
         string $ngayBaoCao,
         string $outputZipPath
     ): int {
         $ctx = PhuLuc1DatBaoCaoHoTro::taiPhienVaKiemTra($filters);
         $theoHv = PhuLuc1DatBaoCaoHoTro::nhomTheoHocVien($ctx['sessions']);
-        $ketLuan = PhuLuc1DatBaoCaoHoTro::ketLuanToanKhoa($filters['ma_khoa_hoc']);
+        $maHocViens = array_column($rows, 'ma_hoc_vien');
         $ngaySinh = PhuLuc1DatBaoCaoHoTro::ngaySinhTheoMaHocVien($maHocViens);
 
         @mkdir(dirname($outputZipPath), 0755, true);
@@ -36,7 +36,8 @@ final class PhuLuc1DatCabinZip
         $tempFiles = [];
         $count = 0;
 
-        foreach ($maHocViens as $maHv) {
+        foreach ($rows as $row) {
+            $maHv = $row['ma_hoc_vien'];
             $phien = $theoHv[$maHv] ?? [];
             if ($phien === []) {
                 continue;
@@ -49,6 +50,7 @@ final class PhuLuc1DatCabinZip
             );
 
             $payload = [
+                'stt_hoc_vien' => $row['stt'],
                 'ngay_bao_cao' => $ngayBaoCao,
                 'ho_ten' => $tomTat['ho_ten'],
                 'ma_hoc_vien' => $maHv,
@@ -59,7 +61,7 @@ final class PhuLuc1DatCabinZip
                 'phien' => $tomTat['phien'],
                 'tong_thoi_gian' => $tomTat['tong_thoi_gian'],
                 'tong_quang_duong' => $tomTat['tong_quang_duong'],
-                'ket_luan' => $ketLuan[$maHv][$tomTat['loai_khoa_hoc']] ?? 'Chưa đạt',
+                'ket_luan' => $row['ket_luan'],
             ];
 
             $tmp = sys_get_temp_dir().'/'.uniqid('pl1-', true).'.docx';

@@ -106,19 +106,18 @@ class DatCabinPhuLuc1Controller extends Controller
     {
         $validated = array_merge($this->validateXuat($request), $request->validate([
             'ma_hoc_vien' => ['required', 'string', 'max:120'],
+            'stt' => ['nullable', 'integer', 'min:1'],
         ]));
 
         $filters = $this->filtersTuValidated($validated);
-        $maHocViens = HoTro::danhSachMaHocVien($filters, $validated['ma_hoc_vien']);
-        if ($maHocViens === []) {
-            return back()->withInput()->with('error', 'Không có phiên DAT cho học viên / bộ lọc hiện tại.');
-        }
+        [$ma] = DatDSPhienBoLoc::parseMaHocVienFilter($validated['ma_hoc_vien']);
+        $stt = $validated['stt'] ?? 1;
 
         try {
             $out = sys_get_temp_dir().'/'.uniqid('pl1-', true).'.docx';
-            $this->xuatMotHocVien($maHocViens[0], $filters, $validated['ngay_bao_cao'], $out);
+            $this->xuatMotHocVien($ma, $filters, $validated['ngay_bao_cao'], $out, $stt);
 
-            return response()->download($out, PhuLuc1DatCabinDocx::tenFile($maHocViens[0]))->deleteFileAfterSend(true);
+            return response()->download($out, PhuLuc1DatCabinDocx::tenFile($ma))->deleteFileAfterSend(true);
         } catch (\InvalidArgumentException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
@@ -133,26 +132,22 @@ class DatCabinPhuLuc1Controller extends Controller
         $filters = $this->filtersTuValidated($validated);
 
         $chiChon = array_values(array_filter((array) $request->input('ma_hoc_vien_chon', [])));
-        $maHocViens = HoTro::danhSachMaHocVien(
-            $filters,
-            trim((string) ($validated['ma_hoc_vien'] ?? '')) ?: null,
-            $chiChon !== [] ? $chiChon : null,
-        );
-
-        if ($maHocViens === []) {
+        $rows = HoTro::danhSachXuat($filters, $chiChon);
+        if ($rows === []) {
             return back()->withInput()->with('error', 'Không có học viên / phiên DAT phù hợp bộ lọc.');
         }
 
         try {
-            if (count($maHocViens) === 1) {
+            if (count($rows) === 1) {
+                $ma = $rows[0]['ma_hoc_vien'];
                 $out = sys_get_temp_dir().'/'.uniqid('pl1-', true).'.docx';
-                $this->xuatMotHocVien($maHocViens[0], $filters, $validated['ngay_bao_cao'], $out);
+                $this->xuatMotHocVien($ma, $filters, $validated['ngay_bao_cao'], $out, $rows[0]['stt'], $rows[0]['ket_luan']);
 
-                return response()->download($out, PhuLuc1DatCabinDocx::tenFile($maHocViens[0]))->deleteFileAfterSend(true);
+                return response()->download($out, PhuLuc1DatCabinDocx::tenFile($ma))->deleteFileAfterSend(true);
             }
 
             $zip = sys_get_temp_dir().'/'.uniqid('pl1-zip-', true).'.zip';
-            PhuLuc1DatCabinZip::taiZip($filters, $maHocViens, $validated['ngay_bao_cao'], $zip);
+            PhuLuc1DatCabinZip::taiZip($filters, $rows, $validated['ngay_bao_cao'], $zip);
 
             return response()->download($zip, PhuLuc1DatCabinZip::tenFileZip($validated['ma_khoa_hoc']))->deleteFileAfterSend(true);
         } catch (\InvalidArgumentException $e) {
@@ -168,23 +163,19 @@ class DatCabinPhuLuc1Controller extends Controller
             $validated = $this->validateXuat($request);
             $filters = $this->filtersTuValidated($validated);
             $chiChon = array_values(array_filter(array_map('strval', (array) $request->input('ma_hoc_vien_chon', []))));
-            $maHocViens = HoTro::danhSachMaHocVien(
-                $filters,
-                trim((string) ($validated['ma_hoc_vien'] ?? '')) ?: null,
-                $chiChon !== [] ? $chiChon : null,
-            );
-            if ($maHocViens === []) {
+            $rows = HoTro::danhSachXuat($filters, $chiChon);
+            if ($rows === []) {
                 return $this->jsonTong(['message' => 'Không có học viên / phiên DAT phù hợp bộ lọc.'], 422);
             }
 
             BienBanTongPdfExporter::assertLibreOfficeAvailable();
 
-            $tomTat = collect(HoTro::danhSachHocVienTomTat($filters))->keyBy(fn (array $r) => (string) $r['ma_hoc_vien']);
             $items = [];
-            foreach ($maHocViens as $ma) {
-                $row = $tomTat->get($ma);
+            foreach ($rows as $row) {
+                $ma = $row['ma_hoc_vien'];
                 $items[] = [
                     'ma' => $ma,
+                    'stt' => $row['stt'],
                     'ten' => Utf8::sanitize((string) ($row['ho_ten'] ?? $ma)),
                     'ket_luan' => $row['ket_luan'] ?? null,
                 ];
@@ -250,7 +241,7 @@ class DatCabinPhuLuc1Controller extends Controller
             $pages = PhuLuc1TongPdfSession::pagesDir($dir);
             @mkdir($pages, 0755, true);
             $docx = $pages.DIRECTORY_SEPARATOR.sprintf('%04d-%s', $done + 1, PhuLuc1DatCabinDocx::tenFile($ma));
-            $this->xuatMotHocVien($ma, (array) ($job['filters'] ?? []), (string) $job['ngay_bao_cao'], $docx, $items[$done]['ket_luan'] ?? null);
+            $this->xuatMotHocVien($ma, (array) ($job['filters'] ?? []), (string) $job['ngay_bao_cao'], $docx, $items[$done]['stt'] ?? ($done + 1), $items[$done]['ket_luan'] ?? null);
 
             $files = $job['files'] ?? [];
             $files[] = $docx;
@@ -487,7 +478,7 @@ class DatCabinPhuLuc1Controller extends Controller
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function xuatMotHocVien(string $maHv, array $filters, string $ngayBaoCao, string $out, ?string $ketLuan = null): void
+    private function xuatMotHocVien(string $maHv, array $filters, string $ngayBaoCao, string $out, int $stt, ?string $ketLuan = null): void
     {
         $ctx = HoTro::taiPhienVaKiemTra($filters);
         $theoHv = HoTro::nhomTheoHocVien($ctx['sessions']);
@@ -500,6 +491,7 @@ class DatCabinPhuLuc1Controller extends Controller
         $ngaySinh = HoTro::ngaySinhTheoMaHocVien([$maHv]);
 
         PhuLuc1DatCabinDocx::generate([
+            'stt_hoc_vien' => $stt,
             'ngay_bao_cao' => $ngayBaoCao,
             'ho_ten' => $tomTat['ho_ten'],
             'ma_hoc_vien' => $maHv,

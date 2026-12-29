@@ -177,6 +177,7 @@
                         @forelse ($hocViens as $i => $row)
                             @php
                                 $queryXuat = array_filter([
+                                    'stt' => $i + 1,
                                     'ma_khoa_hoc' => $filters['ma_khoa_hoc'] ?? '',
                                     'ma_hoc_vien' => $row['ma_loc'],
                                     'ma_phien' => $filters['ma_phien'] ?? '',

@@ -6,6 +6,7 @@ use App\Models\DaoTao\DatDieuKienDat;
 use App\Models\DaoTao\DatDSPhien;
 use App\Models\PMGPLX\NguoiLX;
 use App\Models\PMGPLX\NguoiLXHoSo;
+use App\Support\HoTenVietNam;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -15,37 +16,23 @@ final class PhuLuc1DatBaoCaoHoTro
 {
     public const CO_SO = 'Trung tâm Giáo dục nghề nghiệp Mạnh Linh';
 
-    /** @return list<string> */
-    public static function danhSachMaHocVien(array $filters, ?string $maHocVienLoc = null, ?array $chiChon = null): array
+    /** Giữ STT trên màn hình kể cả khi chỉ xuất một phần danh sách. */
+    public static function danhSachXuat(array $filters, array $chiChon): array
     {
-        $ctx = self::taiPhienVaKiemTra($filters);
-        $theoHv = self::nhomTheoHocVien($ctx['sessions']);
-        if ($theoHv === []) {
-            return [];
+        $selected = [];
+        foreach ($chiChon as $value) {
+            [$ma] = DatDSPhienBoLoc::parseMaHocVienFilter((string) $value);
+            $selected[$ma] = true;
         }
 
-        if ($chiChon !== null && $chiChon !== []) {
-            $mas = [];
-            foreach ($chiChon as $composed) {
-                [$maHv,] = DatDSPhienBoLoc::parseMaHocVienFilter((string) $composed);
-                if ($maHv !== '' && isset($theoHv[$maHv])) {
-                    $mas[] = $maHv;
-                }
+        $rows = [];
+        foreach (self::danhSachHocVienTomTat($filters) as $i => $row) {
+            if ($row['so_phien'] && (! $selected || isset($selected[$row['ma_hoc_vien']]))) {
+                $rows[] = ['stt' => $i + 1] + $row;
             }
-
-            return array_values(array_unique($mas));
         }
 
-        if ($maHocVienLoc !== null && trim($maHocVienLoc) !== '') {
-            [$maHv,] = DatDSPhienBoLoc::parseMaHocVienFilter(trim($maHocVienLoc));
-
-            return ($maHv !== '' && isset($theoHv[$maHv])) ? [$maHv] : [];
-        }
-
-        $mas = array_keys($theoHv);
-        sort($mas);
-
-        return $mas;
+        return $rows;
     }
 
     /**
@@ -104,10 +91,10 @@ final class PhuLuc1DatBaoCaoHoTro
             }
         }
 
-        usort($out, static fn (array $a, array $b): int => self::soSanhHoTenTheoTen(
-            (string) ($a['ho_ten'] ?? ''),
-            (string) ($b['ho_ten'] ?? '')
-        ));
+        usort($out, static fn (array $a, array $b): int =>
+            HoTenVietNam::compare($a['ho_ten'] ?? '', $b['ho_ten'] ?? '')
+            ?: strcmp($a['ma_hoc_vien'], $b['ma_hoc_vien'])
+        );
 
         return $out;
     }
@@ -137,22 +124,6 @@ final class PhuLuc1DatBaoCaoHoTro
     /**
      * @return array<string, ?string> ma_hv => Y-m-d
      */
-    private static function soSanhHoTenTheoTen(string $tenA, string $tenB): int
-    {
-        $tach = static function (string $ten): array {
-            $ten = mb_strtolower(trim($ten), 'UTF-8');
-            $parts = preg_split('/\s+/u', $ten) ?: [];
-            $given = array_pop($parts) ?: '';
-
-            return [$given, implode(' ', $parts)];
-        };
-        [$givenA, $fullA] = $tach($tenA);
-        [$givenB, $fullB] = $tach($tenB);
-        $cmp = strcmp($givenA, $givenB);
-
-        return $cmp !== 0 ? $cmp : strcmp($fullA, $fullB);
-    }
-
     public static function ngaySinhTheoMaHocVien(array $maHocViens): array
     {
         if ($maHocViens === []) {

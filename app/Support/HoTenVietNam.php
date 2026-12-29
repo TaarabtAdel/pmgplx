@@ -36,7 +36,8 @@ class HoTenVietNam
     private static function compareStrings(string $a, string $b): int
     {
         if (class_exists(Collator::class)) {
-            static $collator = new Collator('vi_VN');
+            static $collator;
+            $collator ??= new Collator('vi_VN');
 
             return $collator->compare($a, $b);
         }
@@ -46,6 +47,7 @@ class HoTenVietNam
 
     private static function fold(string $value): string
     {
-        return Str::ascii(mb_strtolower($value, 'UTF-8'));
+        // Đ đứng sau tất cả tên bắt đầu bằng D, kể cả khi máy chủ thiếu intl.
+        return Str::ascii(str_replace('đ', 'd~', mb_strtolower($value, 'UTF-8')));
     }
 }
