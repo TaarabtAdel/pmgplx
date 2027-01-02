@@ -12,6 +12,8 @@
     .vt-toolbar .btn { padding: .25rem .4rem; font-size: .84rem; white-space: nowrap; }
     .vt-toolbar .badge { font-size: .7rem; }
     .vt-details dd { white-space: pre-line; }
+    .vt-outgoing-details { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; overflow-wrap: anywhere; }
+    .vt-outgoing-details > .vt-content { grid-column: 1 / -1; }
     @media (max-width: 991.98px) {
         .vt-register, .vt-register tbody, .vt-register tr, .vt-register td { display: block; }
         .vt-register thead { display: none; }
@@ -27,6 +29,7 @@
 @section('content')
 @php
     $incoming = $loai === 'den';
+    $detailKeys = $incoming ? ['CoQuan', 'NoiDung', 'GhiChu'] : ['NoiDung', 'NoiNhan', 'SoBan'];
     $formatDate = fn ($value) => $value ? \Carbon\Carbon::parse($value)->format('d/m/Y') : '—';
 @endphp
 <div class="card card-panel">
@@ -78,7 +81,12 @@
                     <th style="width: 15%">Số, ký hiệu<small>Ngày ban hành</small></th>
                     <th>{{ $incoming ? 'Cơ quan ban hành' : 'Nơi nhận' }}<small>{{ $incoming ? 'Nội dung' : 'Trích yếu' }}</small></th>
                     <th style="width: 17%">{{ $incoming ? 'Người xử lý' : 'Người ký' }}<small>{{ $incoming ? 'Người nhận' : 'Người lập' }}</small></th>
-                    <th style="width: 16%">Trạng thái<small>{{ $incoming ? 'Ngày nhận' : 'Ngày chuyển' }}</small></th>
+                    <th style="width: 16%">
+                        Trạng thái
+                        @if ($incoming)
+                            <small>Ngày nhận</small>
+                        @endif
+                    </th>
                     <th style="width: 16.5rem">Thao tác</th>
                 </tr>
             </thead>
@@ -113,7 +121,9 @@
                         </td>
                         <td>
                             <span class="badge badge-{{ $color }}">{{ $item->TrangThai }}</span>
-                            <small>{{ $incoming ? 'Nhận' : 'Chuyển' }} · {{ $formatDate($incoming ? $item->NgayNhan : $item->NgayChuyen) }}</small>
+                            @if ($incoming)
+                                <small>Nhận · {{ $formatDate($item->NgayNhan) }}</small>
+                            @endif
                             @if ($incoming && $item->HanXuLy)
                                 <small @class(['text-danger font-weight-bold' => $late])>{{ $late ? 'Quá hạn' : 'Hạn' }} · {{ $formatDate($item->HanXuLy) }}</small>
                             @endif
@@ -160,12 +170,12 @@
                         <td colspan="6" class="p-0 border-0 vt-details">
                             <div class="collapse" id="vt-{{ $item->Id }}">
                                 <div class="row mx-0 py-3">
-                                    <dl class="col-md-8 mb-0">
-                                        @foreach ($fields as $key => [$label, $type])
-                                            @if (in_array($key, ['CoQuan', 'NoiNhan', 'NoiDung', 'DonViLuu', 'SoBan', 'KyNhan', 'GhiChu']))
-                                                <dt>{{ $label }}</dt>
+                                    <dl class="col-md-8 mb-0 {{ $incoming ? '' : 'vt-outgoing-details' }}">
+                                        @foreach ($detailKeys as $key)
+                                            <div class="{{ $key === 'NoiDung' ? 'vt-content' : '' }}">
+                                                <dt>{{ $fields[$key][0] }}</dt>
                                                 <dd>{{ $item->$key ?? '—' }}</dd>
-                                            @endif
+                                            </div>
                                         @endforeach
                                     </dl>
                                     <div class="col-md-4">
