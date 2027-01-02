@@ -21,12 +21,17 @@ class CongVanController extends Controller
 
     private function register(Request $request): array
     {
-        $den = $request->routeIs('vanthu.den.*');
-        $loai = $den ? 'den' : 'di';
+        $loai = match (true) {
+            $request->routeIs('vanthu.den.*') => 'den',
+            $request->routeIs('vanthu.di.*') => 'di',
+            $request->routeIs('vanthu.luu.*') => 'luu',
+            default => abort(404),
+        };
+        $den = $loai === 'den';
         $prefix = "vanthu.$loai.";
-        $title = $den ? 'Công văn đến' : 'Công văn đi';
+        $title = ['den' => 'Công văn đến', 'di' => 'Công văn đi', 'luu' => 'Sổ lập lưu'][$loai];
         $statuses = $den ? ['Mới nhận', 'Đang xử lý', 'Đã hoàn thành'] : ['Chờ chuyển', 'Đã chuyển', 'Đã ký nhận'];
-        $numberRule = $request->route('id') === null ? 'regex:/^[0-9]+$/D' : 'not_regex:~/~';
+        $numberRule = ($loai === 'luu' || $request->route('id') === null) ? 'regex:/^[0-9]+$/D' : 'not_regex:~/~';
         $fields = ($den ? [
             'SoKyHieu' => ['Số, ký hiệu văn bản', 'text', 'required|string|max:100'],
         ] : [
@@ -54,6 +59,10 @@ class CongVanController extends Controller
             'TrangThai' => ['Trạng thái', 'select', 'required|in:'.implode(',', $statuses)],
             'GhiChu' => ['Ghi chú', 'textarea', 'nullable|string|max:5000'],
         ];
+
+        if ($loai === 'luu') {
+            $fields['DonViLuu'][0] = 'Đơn vị, người nhận bản lưu';
+        }
 
         return compact('loai', 'prefix', 'title', 'statuses', 'fields');
     }
@@ -114,11 +123,11 @@ class CongVanController extends Controller
         return ctype_digit($number) ? (ltrim($number, '0') ?: '0') : null;
     }
 
-    private function nextOutgoingNumber(): string
+    private function nextNumber(string $loai): string
     {
         $used = [];
         $last = null;
-        foreach ($this->records('di')->orderByDesc('Id')->pluck('SoKyHieu') as $symbol) {
+        foreach ($this->records($loai)->orderByDesc('Id')->pluck('SoKyHieu') as $symbol) {
             $key = $this->numberKey($symbol);
             if ($key !== null) {
                 $last ??= trim(explode('/', $symbol, 2)[0]);
@@ -133,21 +142,21 @@ class CongVanController extends Controller
         return str_pad($next, strlen($last ?? '000'), '0', STR_PAD_LEFT);
     }
 
-    private function checkNumber(string $symbol, ?int $id = null): void
+    private function checkNumber(string $loai, string $symbol, ?int $id = null): void
     {
         $key = $this->numberKey($symbol);
         if ($key === null) {
             return;
         }
         // SQL Server uses UPDLOCK and HOLDLOCK until the surrounding transaction commits.
-        $active = $this->records('di')->lockForUpdate()->pluck('SoKyHieu', 'Id');
+        $active = $this->records($loai)->lockForUpdate()->pluck('SoKyHieu', 'Id');
         if ($id !== null && isset($active[$id]) && $this->numberKey($active[$id]) === $key) {
             return; // Allow unrelated edits to legacy duplicates.
         }
         foreach ($active as $existing) {
             if ($this->numberKey($existing) === $key) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'So' => "Số công văn $key đã được sử dụng ($existing). Vui lòng kiểm tra lại sổ công văn đi.",
+                    'So' => "Số công văn $key đã được sử dụng ($existing). Vui lòng kiểm tra lại sổ.",
                 ]);
             }
         }
@@ -177,20 +186,33 @@ class CongVanController extends Controller
         $meta = $this->register($request);
         $item = $id !== null ? $this->records($meta['loai'])->where('Id', $id)->first() ?? abort(404) : null;
 
-        if ($item && $meta['loai'] === 'di') {
+        if ($item && $meta['loai'] !== 'den') {
             [$item->So, $item->KyHieu] = array_pad(explode('/', $item->SoKyHieu, 2), 2, null);
         }
 
         $defaults = [];
-        if (!$item && $meta['loai'] === 'di') {
-            $defaults['So'] = $this->nextOutgoingNumber();
-            $defaults['KyHieu'] = 'TTML-'.now()->year;
+        if (!$item && $meta['loai'] !== 'den') {
+            $defaults['So'] = $this->nextNumber($meta['loai']);
+            $defaults['KyHieu'] = 'QĐ-TTML';
             $defaults['SoBan'] = 1;
+            if ($meta['loai'] === 'luu') {
+                $defaults['NguoiKy'] = 'PGĐ';
+            } else {
+                $defaults['NoiNhan'] = '-PĐT; VT;';
+            }
+        }
+        if ($meta['loai'] !== 'den') {
             $fields = $meta['fields'];
-            $fields['NoiNhan'][1] = 'text';
-            $optional = array_intersect_key($fields, array_flip(['NoiNhan', 'DonViLuu']));
-            $meta['fields'] = ['So' => $fields['So'], 'KyHieu' => $fields['KyHieu'], 'SoBan' => $fields['SoBan']]
-                + array_diff_key($fields, $optional) + $optional;
+            $order = ['So', 'KyHieu', 'SoBan', 'NgayBanHanh', 'NguoiLap', 'NoiDung', 'NguoiKy', 'TrangThai'];
+            if ($meta['loai'] === 'di') {
+                $fields['NoiNhan'][1] = 'text';
+                $order[] = 'NoiNhan';
+                $order[] = 'GhiChu';
+            }
+            $meta['fields'] = [];
+            foreach ($order as $key) {
+                $meta['fields'][$key] = $fields[$key];
+            }
         }
         $groups = self::GROUPS;
         $files = $item ? $this->attachments()->where('CongVanId', $id)->orderBy('Id')->get()->groupBy('Nhom') : collect();
@@ -223,7 +245,7 @@ class CongVanController extends Controller
             'uploaded' => 'Không tải được :attribute. Vui lòng kiểm tra giới hạn tải lên của máy chủ.',
         ], $labels);
         $data = array_intersect_key($validated, $meta['fields']);
-        if ($meta['loai'] === 'di') {
+        if ($meta['loai'] !== 'den') {
             $data['NoiDung'] ??= ''; // CongVan.NoiDung is NOT NULL.
             $symbol = ltrim($data['KyHieu'] ?? '', '/ ');
             $data['SoKyHieu'] = $data['So'].($symbol === '' ? '' : '/'.$symbol);
@@ -253,8 +275,8 @@ class CongVanController extends Controller
             }
             $db->transaction(function () use ($id, $loai, $data, $validated, $uploads) {
                 $query = $this->records($loai);
-                if ($loai === 'di') {
-                    $this->checkNumber($data['SoKyHieu'], $id);
+                if ($loai !== 'den') {
+                    $this->checkNumber($loai, $data['SoKyHieu'], $id);
                 }
                 $details = [];
                 $action = $id === null ? 'Tạo mới' : 'Cập nhật';
@@ -327,8 +349,8 @@ class CongVanController extends Controller
         DB::connection('sqlsrv_manhlinh')->transaction(function () use ($meta, $id) {
             $query = $this->records($meta['loai'], true)->where('Id', $id);
             $item = (clone $query)->first() ?? abort(404);
-            if ($meta['loai'] === 'di') {
-                $this->checkNumber($item->SoKyHieu);
+            if ($meta['loai'] !== 'den') {
+                $this->checkNumber($meta['loai'], $item->SoKyHieu);
             }
             abort_unless($query->where('SoKyHieu', $item->SoKyHieu)
                 ->update(['NgayXoa' => null, 'NguoiSuaId' => auth()->id(), 'NgayCapNhat' => now()]), 404);

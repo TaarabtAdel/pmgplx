@@ -2,7 +2,7 @@
 @section('title', $title)
 @section('content')
 <div class="card card-panel w-100">
-    <div class="card-header">{{ $item ? 'Cập nhật' : 'Thêm' }} {{ mb_strtolower($title) }}</div>
+    <div class="card-header">{{ $item ? 'Cập nhật' : 'Thêm' }} {{ $loai === 'luu' ? 'văn bản · Sổ lập lưu' : mb_strtolower($title) }}</div>
     <form class="card-body" method="post" enctype="multipart/form-data"
           action="{{ $item ? route($prefix.'update', $item->Id) : route($prefix.'store') }}">
         @csrf
@@ -13,8 +13,9 @@
             @foreach ($fields as $key => [$label, $type, $rule])
                 @php
                     $value = old($key, $item->$key ?? $defaults[$key] ?? '');
-                    $width = $type === 'textarea' ? 'col-12' : 'col-md-6';
-                    if (!$item && in_array($key, ['So', 'KyHieu', 'SoBan'], true)) {
+                    $halfWidthNote = $loai === 'di' && $key === 'GhiChu';
+                    $width = $type === 'textarea' && !$halfWidthNote ? 'col-12' : 'col-md-6';
+                    if (in_array($key, ['So', 'KyHieu', 'SoBan'], true)) {
                         $width = 'col-md-4';
                     }
                     $required = str_starts_with($rule, 'required');
@@ -29,11 +30,25 @@
                                 <option @selected($value === $status)>{{ $status }}</option>
                             @endforeach
                         </select>
+                    @elseif ($key === 'NguoiKy')
+                        <div class="input-group">
+                            <input class="form-control" name="NguoiKy" id="NguoiKy" value="{{ $value }}" maxlength="255">
+                            <div class="input-group-append">
+                                <button type="button" class="btn btn-outline-secondary dropdown-toggle"
+                                        data-toggle="dropdown" aria-expanded="false">Chọn người ký</button>
+                                <div class="dropdown-menu dropdown-menu-right">
+                                    @foreach (['Giám đốc', 'Phó giám đốc'] as $role)
+                                        <button type="button" class="dropdown-item"
+                                                onclick="this.form.elements.NguoiKy.value = this.textContent.trim()">{{ $role }}</button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
                     @else
                         <input class="form-control" name="{{ $key }}" id="{{ $key }}" type="{{ $type }}"
                             value="{{ $type === 'date' ? substr($value, 0, 10) : $value }}" @required($required)
                             @if ($key === 'So') placeholder="Ví dụ 001" @endif
-                            @if ($key === 'So' && !$item)
+                            @if ($key === 'So' && (!$item || $loai === 'luu' || ctype_digit($item->So)))
                                 inputmode="numeric" pattern="[0-9]+" maxlength="100"
                                 oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                             @endif

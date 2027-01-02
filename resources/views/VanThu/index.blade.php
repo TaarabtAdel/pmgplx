@@ -28,7 +28,7 @@
 @endphp
 <div class="card card-panel">
     <div class="card-header d-flex align-items-center justify-content-between">
-        <span>{{ $trash ? 'Thùng rác' : 'Sổ' }} {{ mb_strtolower($title) }} ({{ $rows->total() }})</span>
+        <span>{{ $trash ? 'Thùng rác · '.$title : ($loai === 'luu' ? $title : 'Sổ '.mb_strtolower($title)) }} ({{ $rows->total() }})</span>
         <div>
         <a class="btn btn-outline-secondary btn-sm" href="{{ route($prefix.($trash ? 'index' : 'trash')) }}">{{ $trash ? 'Quay lại sổ' : 'Thùng rác' }}</a>
         @unless ($trash)
@@ -100,6 +100,9 @@
                         <td class="vt-main">
                             <strong class="d-block text-truncate">{{ $incoming ? $item->CoQuan : $item->NoiNhan }}</strong>
                             <span class="vt-preview">{{ $item->NoiDung }}</span>
+                            @if ($loai === 'luu')
+                                <small>{{ $item->SoBan ?? '—' }} bản · Bản lưu: {{ $item->DonViLuu ?: '—' }}</small>
+                            @endif
                         </td>
                         <td data-label="{{ $incoming ? 'Người xử lý' : 'Người ký' }}">
                             {{ ($incoming ? $item->NguoiXuLy : $item->NguoiKy) ?: '—' }}

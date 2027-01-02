@@ -645,8 +645,8 @@ Route::prefix('pmgplxold')->name('pmgplxold.')->group(function () {
         ->name('dm.hoc-vien.export');
 });
 
-foreach (['den', 'di'] as $loai) {
-    Route::prefix("van-thu/cong-van-$loai")->name("vanthu.$loai.")
+foreach (['den' => 'cong-van-den', 'di' => 'cong-van-di', 'luu' => 'so-lap-luu'] as $loai => $slug) {
+    Route::prefix("van-thu/$slug")->name("vanthu.$loai.")
         ->controller(\App\Http\Controllers\CongVanController::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');

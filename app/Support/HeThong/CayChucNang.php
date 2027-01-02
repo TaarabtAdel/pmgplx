@@ -309,6 +309,7 @@ final class CayChucNang
                 'khoa' => 'van-thu', 'title' => 'Văn Thư', 'children' => [
                     ['khoa' => 'cong-van-den', 'title' => 'Công văn đến', 'route' => 'vanthu.den.index', 'active' => ['vanthu.den.*']],
                     ['khoa' => 'cong-van-di', 'title' => 'Công văn đi', 'route' => 'vanthu.di.index', 'active' => ['vanthu.di.*']],
+                    ['khoa' => 'so-lap-luu', 'title' => 'Sổ lập lưu', 'route' => 'vanthu.luu.index', 'active' => ['vanthu.luu.*']],
                 ],
             ],
             [
