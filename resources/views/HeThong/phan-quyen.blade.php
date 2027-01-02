@@ -9,6 +9,9 @@
         foreach ($nodes as $n) {
             $tabCuaDong = $cap === 0 ? $n['khoa'] : $tab;
             $dong[] = ['khoa' => $n['khoa'], 'title' => $n['title'], 'cap' => $cap, 'la' => $n['children'] === [], 'tab' => $tabCuaDong];
+            foreach ($n['thaoTac'] ?? [] as $key => $title) {
+                $dong[] = ['khoa' => $key, 'title' => $title, 'cap' => $cap + 1, 'la' => true, 'tab' => $tabCuaDong];
+            }
             $trai($n['children'], $cap + 1, $tabCuaDong);
         }
     };

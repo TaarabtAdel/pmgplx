@@ -8,6 +8,9 @@
     .vt-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     .vt-register .badge { white-space: normal; font-size: .8rem; }
     .vt-register .vt-details { background: #f6f8fb; }
+    .vt-toolbar { display: flex; align-items: center; gap: .25rem; }
+    .vt-toolbar .btn { padding: .25rem .4rem; font-size: .84rem; white-space: nowrap; }
+    .vt-toolbar .badge { font-size: .7rem; }
     .vt-details dd { white-space: pre-line; }
     @media (max-width: 991.98px) {
         .vt-register, .vt-register tbody, .vt-register tr, .vt-register td { display: block; }
@@ -76,7 +79,7 @@
                     <th>{{ $incoming ? 'Cơ quan ban hành' : 'Nơi nhận' }}<small>{{ $incoming ? 'Nội dung' : 'Trích yếu' }}</small></th>
                     <th style="width: 17%">{{ $incoming ? 'Người xử lý' : 'Người ký' }}<small>{{ $incoming ? 'Người nhận' : 'Người lập' }}</small></th>
                     <th style="width: 16%">Trạng thái<small>{{ $incoming ? 'Ngày nhận' : 'Ngày chuyển' }}</small></th>
-                    <th style="width: 8rem">Thao tác</th>
+                    <th style="width: 16.5rem">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
@@ -116,25 +119,41 @@
                             @endif
                         </td>
                         <td class="vt-actions">
-                            <button type="button" class="btn btn-link btn-sm p-0 mb-1 d-block" data-toggle="collapse"
-                                    data-target="#vt-{{ $item->Id }}" aria-expanded="false" aria-controls="vt-{{ $item->Id }}">
-                                Chi tiết @if (count($attachments)) · {{ count($attachments) }} tệp @endif
-                            </button>
-                            <a class="d-block mb-1" href="{{ route($prefix.'history', $item->Id) }}">Lịch sử</a>
-                            @if ($trash)
-                                <form method="post" action="{{ route($prefix.'restore', $item->Id) }}">
-                                    @csrf
-                                    <button class="btn btn-outline-success btn-sm">Khôi phục</button>
-                                </form>
-                            @else
-                            <a class="btn btn-outline-primary btn-sm" href="{{ route($prefix.'edit', $item->Id) }}">Sửa</a>
-                            <form class="d-inline" method="post" action="{{ route($prefix.'destroy', $item->Id) }}"
-                                  onsubmit="return confirm('Chuyển công văn này vào thùng rác?')">
-                                @csrf
-                                @method('DELETE')
-                                <button class="btn btn-outline-danger btn-sm">Xóa</button>
-                            </form>
-                            @endif
+                            <div class="vt-toolbar" role="group" aria-label="Thao tác với {{ $item->SoKyHieu }}">
+                                <button type="button" class="btn btn-light text-primary" data-toggle="collapse"
+                                        aria-label="Chi tiết, {{ count($attachments) }} tệp"
+                                        data-target="#vt-{{ $item->Id }}" aria-expanded="false" aria-controls="vt-{{ $item->Id }}">
+                                    Chi tiết
+                                    @if (count($attachments))
+                                        <span class="badge badge-primary">{{ count($attachments) }}</span>
+                                    @endif
+                                </button>
+                                <a class="btn btn-light text-secondary" href="{{ route($prefix.'history', $item->Id) }}">
+                                    Lịch sử
+                                </a>
+                                @if ($trash)
+                                    <form method="post" action="{{ route($prefix.'restore', $item->Id) }}">
+                                        @csrf
+                                        <button class="btn btn-outline-success">
+                                            Khôi phục
+                                        </button>
+                                    </form>
+                                @else
+                                    <a class="btn btn-light text-primary" href="{{ route($prefix.'edit', $item->Id) }}">
+                                        Sửa
+                                    </a>
+                                    @if ($canDelete)
+                                        <form method="post" action="{{ route($prefix.'destroy', $item->Id) }}"
+                                              onsubmit="return confirm('Chuyển công văn này vào thùng rác?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="btn btn-light text-danger">
+                                                Xóa
+                                            </button>
+                                        </form>
+                                    @endif
+                                @endif
+                            </div>
                         </td>
                     </tr>
                     <tr>

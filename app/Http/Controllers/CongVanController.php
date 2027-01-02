@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\HeThong\CayChucNang;
+use App\Support\HeThong\PhanQuyenNguoiDung;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -9,6 +11,8 @@ use Illuminate\Validation\Rule;
 
 class CongVanController extends Controller
 {
+    private const SIGNED = 'Đã ký nhận';
+
     private const GROUPS = [
         'scan' => ['Bản scan', 'pdf,jpg,jpeg,png'],
         'tailieu' => ['Tài liệu liên quan', 'pdf,jpg,jpeg,png,doc,docx,xls,xlsx'],
@@ -30,7 +34,7 @@ class CongVanController extends Controller
         $den = $loai === 'den';
         $prefix = "vanthu.$loai.";
         $title = ['den' => 'Công văn đến', 'di' => 'Công văn đi', 'luu' => 'Sổ lập lưu'][$loai];
-        $statuses = $den ? ['Mới nhận', 'Đang xử lý', 'Đã hoàn thành'] : ['Chờ chuyển', 'Đã chuyển', 'Đã ký nhận'];
+        $statuses = $den ? ['Mới nhận', 'Đang xử lý', 'Đã hoàn thành'] : ['Chờ chuyển', 'Đã chuyển', self::SIGNED];
         $numberRule = ($loai === 'luu' || $request->route('id') === null) ? 'regex:/^[0-9]+$/D' : 'not_regex:~/~';
         $fields = ($den ? [
             'SoKyHieu' => ['Số, ký hiệu văn bản', 'text', 'required|string|max:100'],
@@ -83,6 +87,7 @@ class CongVanController extends Controller
             'to' => 'nullable|date_format:Y-m-d',
         ]);
         $date = $meta['loai'] === 'den' ? 'NgayNhan' : 'NgayBanHanh';
+        $canDelete = $meta['loai'] !== 'di' || PhanQuyenNguoiDung::coQuyen(CayChucNang::XOA_CONG_VAN);
         $trash = $request->routeIs($meta['prefix'].'trash');
         $query = $this->records($meta['loai'], $trash);
         if (isset($filter['q'])) {
@@ -113,7 +118,7 @@ class CongVanController extends Controller
         $files = $this->attachments()->whereIn('CongVanId', $rows->pluck('Id'))
             ->orderBy('Id')->get()->groupBy('CongVanId');
 
-        return view('VanThu.index', $meta + compact('rows', 'date', 'files', 'trash'));
+        return view('VanThu.index', $meta + compact('rows', 'date', 'files', 'trash', 'canDelete'));
     }
 
     private function numberKey(string $symbol): ?string
@@ -190,6 +195,12 @@ class CongVanController extends Controller
             [$item->So, $item->KyHieu] = array_pad(explode('/', $item->SoKyHieu, 2), 2, null);
         }
 
+        if ($meta['loai'] === 'di' && (!$item || !PhanQuyenNguoiDung::coQuyen(CayChucNang::KY_NHAN_CONG_VAN))) {
+            $meta['statuses'] = ($item->TrangThai ?? null) === self::SIGNED
+                ? [self::SIGNED]
+                : array_diff($meta['statuses'], [self::SIGNED]);
+        }
+
         $defaults = [];
         if (!$item && $meta['loai'] !== 'den') {
             $defaults['So'] = $this->nextNumber($meta['loai']);
@@ -223,6 +234,9 @@ class CongVanController extends Controller
     public function save(Request $request, ?int $id = null)
     {
         $meta = $this->register($request);
+        if ($meta['loai'] === 'di' && $id === null) {
+            $meta['fields']['TrangThai'][2] = ['required', Rule::in(array_diff($meta['statuses'], [self::SIGNED]))];
+        }
         $rules = $labels = [];
         foreach ($meta['fields'] as $key => [$label, , $rule]) {
             $rules[$key] = $rule;
@@ -282,6 +296,10 @@ class CongVanController extends Controller
                 $action = $id === null ? 'Tạo mới' : 'Cập nhật';
                 if ($id !== null) {
                     $before = (clone $query)->where('Id', $id)->lockForUpdate()->first() ?? abort(404);
+                    if ($loai === 'di' && $before->TrangThai !== $data['TrangThai']
+                        && in_array(self::SIGNED, [$before->TrangThai, $data['TrangThai']], true)) {
+                        abort_unless(PhanQuyenNguoiDung::coQuyen(CayChucNang::KY_NHAN_CONG_VAN), 403, 'Bạn không có quyền cập nhật ký nhận.');
+                    }
                     abort_unless($query->where('Id', $id)->update([
                         'NguoiSuaId' => auth()->id(), 'NgayCapNhat' => now(),
                     ] + $data), 404);
@@ -334,6 +352,9 @@ class CongVanController extends Controller
     public function destroy(Request $request, int $id)
     {
         $meta = $this->register($request);
+        if ($meta['loai'] === 'di') {
+            abort_unless(PhanQuyenNguoiDung::coQuyen(CayChucNang::XOA_CONG_VAN), 403, 'Bạn không có quyền xoá công văn đi.');
+        }
         DB::connection('sqlsrv_manhlinh')->transaction(function () use ($meta, $id) {
             abort_unless($this->records($meta['loai'])->where('Id', $id)
                 ->update(['NgayXoa' => now(), 'NguoiSuaId' => auth()->id()]), 404);

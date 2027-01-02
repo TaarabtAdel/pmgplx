@@ -18,6 +18,9 @@ final class CayChucNang
     /** Tab QLĐT chèn trước Tuyển Sinh / Hệ Thống (khớp thứ tự menu chính). */
     private const VI_TRI_QLDT = 'tuyen-sinh';
 
+    public const KY_NHAN_CONG_VAN = 'van-thu/cong-van-di-ky-nhan';
+    public const XOA_CONG_VAN = 'van-thu/cong-van-di-xoa';
+
     /** @var list<array<string, mixed>>|null */
     private static ?array $cay = null;
 
@@ -59,6 +62,9 @@ final class CayChucNang
         $walk = function (array $nodes, array $duongDan) use (&$walk, &$out): void {
             foreach ($nodes as $n) {
                 $dd = [...$duongDan, $n['title']];
+                foreach ($n['thaoTac'] ?? [] as $key => $title) {
+                    $out[$key] = ['khoa' => $key, 'title' => $title, 'active' => [], 'duong_dan' => [...$dd, $title]];
+                }
                 if ($n['children'] !== []) {
                     $walk($n['children'], $dd);
                 } elseif (count($dd) > 1) {
@@ -109,6 +115,7 @@ final class CayChucNang
             'title' => $node['title'],
             'route' => $node['route'] ?? null,
             'active' => $node['active'] ?? [],
+            'thaoTac' => $node['thaoTac'] ?? [],
             'divider' => (bool) ($node['divider'] ?? false),
             'children' => $children,
         ];
@@ -308,7 +315,13 @@ final class CayChucNang
             [
                 'khoa' => 'van-thu', 'title' => 'Văn Thư', 'children' => [
                     ['khoa' => 'cong-van-den', 'title' => 'Công văn đến', 'route' => 'vanthu.den.index', 'active' => ['vanthu.den.*']],
-                    ['khoa' => 'cong-van-di', 'title' => 'Công văn đi', 'route' => 'vanthu.di.index', 'active' => ['vanthu.di.*']],
+                    [
+                        'khoa' => 'cong-van-di', 'title' => 'Công văn đi', 'route' => 'vanthu.di.index', 'active' => ['vanthu.di.*'],
+                        'thaoTac' => [
+                            self::KY_NHAN_CONG_VAN => 'Cập nhật ký nhận',
+                            self::XOA_CONG_VAN => 'Xoá công văn',
+                        ],
+                    ],
                     ['khoa' => 'so-lap-luu', 'title' => 'Sổ lập lưu', 'route' => 'vanthu.luu.index', 'active' => ['vanthu.luu.*']],
                 ],
             ],

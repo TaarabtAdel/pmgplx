@@ -1,6 +1,13 @@
 @extends('PMGPLX.layouts.quan-ly')
 @section('title', $title)
 @section('content')
+@if ($loai === 'di')
+    <aside class="rounded px-3 py-2 mb-3" style="background:#eef7ff;border:1px solid #c8e3fa;color:#184973" aria-labelledby="vt-guide">
+        <h2 id="vt-guide" class="h6 font-weight-bold mb-1">Hướng dẫn chọn trạng thái công văn</h2>
+        <p class="mb-1"><strong>Người lập</strong> chọn <strong>Chờ chuyển</strong> khi chưa gửi công văn cho người lưu sổ. Sau khi gửi, chọn <strong>Đã chuyển</strong>.</p>
+        <p class="mb-0"><strong>Người lưu sổ</strong> chọn <strong>Đã ký nhận</strong> sau khi nhận và ký công văn.</p>
+    </aside>
+@endif
 <div class="card card-panel w-100">
     <div class="card-header">{{ $item ? 'Cập nhật' : 'Thêm' }} {{ $loai === 'luu' ? 'văn bản · Sổ lập lưu' : mb_strtolower($title) }}</div>
     <form class="card-body" method="post" enctype="multipart/form-data"
