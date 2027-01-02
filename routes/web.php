@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DaoTao\BaoCaoDatTruotController;
 use App\Http\Controllers\DaoTao\BaoCaoHocVienTheoDiaPhuongController;
 use App\Http\Controllers\DaoTao\BaoCaoLuuLuongDaoTaoController as DaoTaoBaoCaoLuuLuongDaoTaoController;
 use App\Http\Controllers\DaoTao\BaoCaoTienDoDaoTaoController;
@@ -164,6 +165,10 @@ Route::prefix('pmgplx')->name('pmgplx.')->group(function () {
 Route::prefix('daotao')->name('daotao.')->group(function () {
     Route::get('/phong-dao-tao/bao-cao/luu-luong-dao-tao', [DaoTaoBaoCaoLuuLuongDaoTaoController::class, 'index'])
         ->name('pdt.bc.luu-luong-dao-tao');
+    Route::get('/phong-dao-tao/bao-cao/ti-le-dat-truot', [BaoCaoDatTruotController::class, 'index'])
+        ->name('pdt.bc.ti-le-dat-truot');
+    Route::post('/phong-dao-tao/bao-cao/ti-le-dat-truot', [BaoCaoDatTruotController::class, 'store'])
+        ->name('pdt.bc.ti-le-dat-truot.store');
     Route::get('/phong-dao-tao/bao-cao/hoc-vien-theo-dia-phuong', [BaoCaoHocVienTheoDiaPhuongController::class, 'index'])
         ->name('pdt.bc.hoc-vien-theo-dia-phuong');
     Route::get('/phong-dao-tao/bao-cao/tien-do-dao-tao', [BaoCaoTienDoDaoTaoController::class, 'index'])

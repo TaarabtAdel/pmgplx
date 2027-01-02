@@ -99,6 +99,11 @@ final class DatPhanCongTheoKhoaPresenter
      */
     public static function phanCongByRowKeyForPaginator(LengthAwarePaginator $items): array
     {
+        return self::phanCongByRowKey($items);
+    }
+
+    public static function phanCongByRowKey(iterable $items): array
+    {
         $maKh = '';
         $maDkList = [];
         foreach ($items as $row) {

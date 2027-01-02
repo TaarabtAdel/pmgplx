@@ -41,6 +41,9 @@
                     <a href="{{ route('daotao.pdt.bc.hoc-vien-theo-dia-phuong') }}" class="list-group-item list-group-item-action pl-4">
                         Học viên theo địa phương
                     </a>
+                    <a href="{{ route('daotao.pdt.bc.ti-le-dat-truot') }}" class="list-group-item list-group-item-action pl-4">
+                        Báo cáo tỉ lệ đạt trượt các khoá
+                    </a>
                     <a href="{{ route('daotao.pdt.bc.thu-tien-hoc-vien') }}" class="list-group-item list-group-item-action pl-4">
                         Quản lý thu tiền học viên
                     </a>

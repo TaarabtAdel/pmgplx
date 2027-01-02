@@ -226,6 +226,7 @@ final class CayChucNang
                     [
                         'khoa' => 'bao-cao', 'title' => 'Báo cáo', 'children' => [
                             ['khoa' => 'hoc-vien-theo-dia-phuong', 'title' => 'Học viên theo địa phương', 'route' => 'daotao.pdt.bc.hoc-vien-theo-dia-phuong', 'active' => ['daotao.pdt.bc.hoc-vien-theo-dia-phuong*']],
+                            ['khoa' => 'ti-le-dat-truot', 'title' => 'Báo cáo tỉ lệ đạt trượt các khoá', 'route' => 'daotao.pdt.bc.ti-le-dat-truot', 'active' => ['daotao.pdt.bc.ti-le-dat-truot*']],
                             ['khoa' => 'tien-do', 'title' => 'Báo cáo Tiến độ đào tạo', 'route' => 'daotao.pdt.bc.tien-do-dao-tao', 'active' => ['daotao.pdt.bc.tien-do-dao-tao*']],
                             ['khoa' => 'thu-tien', 'title' => 'Quản lý thu tiền học viên', 'route' => 'daotao.pdt.bc.thu-tien-hoc-vien', 'active' => ['daotao.pdt.bc.thu-tien-hoc-vien*']],
                             ['khoa' => 'cap-nhat-gplx', 'title' => 'Quản lý cập nhật GPLX học viên', 'route' => 'daotao.pdt.bc.cap-nhat-gplx', 'active' => ['daotao.pdt.bc.cap-nhat-gplx*']],

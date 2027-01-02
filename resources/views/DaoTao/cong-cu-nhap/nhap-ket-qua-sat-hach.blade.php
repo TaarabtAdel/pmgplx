@@ -17,12 +17,8 @@
 
             <div class="alert alert-info">
                 Upload file <strong>BÁO CÁO CHI TIẾT - KẾT QUẢ SÁT HẠCH.xlsx</strong>.
-                Hệ thống xem trước <strong>tất cả</strong> dòng, đối chiếu <strong>Số định danh</strong> (cột F) với <strong>Số CMT</strong>
-                và <strong>Hạng</strong> (cột I) với PMGPLX (<code>HangGPLX</code> / <code>HangDaoTao</code>), giống
-                <a href="{{ route('pmgplx.dm.hoc-vien.index') }}">Danh mục học viên</a>.
-                Chọn nơi ghi: <strong>Quản lý thu tiền</strong> (cột L–Q từng môn) hoặc
-                <strong>Danh sách cập nhật GPLX</strong> (cột R «Tổng hợp» → cột Kết quả).
-                Chỉ cập nhật học viên đã có trong danh sách đã chọn (không tạo mới).
+                Hệ thống đối chiếu số định danh (cột F) với số CMT trong PMGPLX.
+                Với thu tiền và GPLX, hệ thống đối chiếu thêm hạng (cột I).
                 <ul class="mb-0 mt-2 small">
                     <li>Thu tiền — Lý thuyết: cột L + số lần M · Sa hình: N + O · Đường: P + Q</li>
                     <li>GPLX — cột <strong>R Tổng hợp</strong> ghi nguyên văn vào cột Kết quả</li>
@@ -51,6 +47,16 @@
                         <input type="radio" class="custom-control-input" id="dich_gplx" name="dich" value="cap_nhat_gplx" @checked(old('dich') === 'cap_nhat_gplx')>
                         <label class="custom-control-label" for="dich_gplx">Danh sách cập nhật GPLX học viên — cột Kết quả (Tổng hợp, cột R)</label>
                     </div>
+                    @if (\App\Support\HeThong\PhanQuyenNguoiDung::choPhepRoute('daotao.pdt.bc.ti-le-dat-truot.store'))
+                        <div class="custom-control custom-radio">
+                            <input type="radio" class="custom-control-input" id="dich_dat_truot" name="dich" value="dat_truot" @checked(old('dich') === 'dat_truot')>
+                            <label class="custom-control-label" for="dich_dat_truot">Báo cáo tỉ lệ đạt trượt các khoá</label>
+                            <small class="form-text text-muted">
+                                Chỉ lấy LT (L) và TH LXTH (N). Đ = đạt, KĐ = trượt, VLT = vắng lý thuyết, VH = vắng hình.
+                                Mỗi CCCD chỉ nhập một lần, kể cả khi chỉ có kết quả một môn.
+                            </small>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="form-group col-md-6 px-0">

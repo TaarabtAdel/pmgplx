@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Rules\ExcelUpload;
 use App\Support\DaoTao\DatDSPhienExcelParser;
 use App\Support\DaoTao\KetQuaSatHachCapNhatGplxUpdater;
+use App\Support\DaoTao\KetQuaSatHachDatTruotUpdater;
 use App\Support\DaoTao\KetQuaSatHachExcelParser;
+use App\Support\HeThong\PhanQuyenNguoiDung;
 use App\Support\DaoTao\KetQuaSatHachMauExcel;
 use App\Support\DaoTao\KetQuaSatHachThuTienUpdater;
 use Illuminate\Http\RedirectResponse;
@@ -40,11 +42,16 @@ class NhapKetQuaSatHachController extends Controller
     {
         $request->validate([
             'file' => ['required', 'file', new ExcelUpload(), 'max:51200'],
-            'dich' => ['required', 'in:thu_tien,cap_nhat_gplx'],
+            'dich' => ['required', 'in:thu_tien,cap_nhat_gplx,dat_truot'],
         ], [
             'file.required' => 'Vui lòng chọn file Excel.',
             'dich.required' => 'Chọn nơi cập nhật.',
         ]);
+
+        $dich = $request->input('dich');
+        if ($dich === 'dat_truot') {
+            abort_unless(PhanQuyenNguoiDung::choPhepRoute('daotao.pdt.bc.ti-le-dat-truot.store'), 403);
+        }
 
         /** @var UploadedFile $file */
         $file = $request->file('file');
@@ -63,10 +70,11 @@ class NhapKetQuaSatHachController extends Controller
 
             $spreadsheet = DatDSPhienExcelParser::loadSpreadsheet($fullPath);
             $parsed = (new KetQuaSatHachExcelParser())->parse($spreadsheet, $file->getClientOriginalName());
-            $dich = (string) $request->input('dich');
-            $analysis = $dich === 'cap_nhat_gplx'
-                ? (new KetQuaSatHachCapNhatGplxUpdater())->analyzeFromFile($fullPath)
-                : (new KetQuaSatHachThuTienUpdater())->analyzeFromFile($fullPath);
+            $analysis = match ($dich) {
+                'dat_truot' => (new KetQuaSatHachDatTruotUpdater())->analyze($parsed['records']),
+                'cap_nhat_gplx' => (new KetQuaSatHachCapNhatGplxUpdater())->analyzeFromFile($fullPath),
+                default => (new KetQuaSatHachThuTienUpdater())->analyzeFromFile($fullPath),
+            };
 
             $request->session()->put(self::SESSION_KEY, [
                 'stored_path' => $storedPath,
@@ -98,6 +106,14 @@ class NhapKetQuaSatHachController extends Controller
                 ->with('error', 'Chưa có dữ liệu xem trước. Vui lòng chọn file Excel.');
         }
 
+        if (($preview['dich'] ?? '') === 'dat_truot') {
+            abort_unless(PhanQuyenNguoiDung::choPhepRoute('daotao.pdt.bc.ti-le-dat-truot.store'), 403);
+
+            return view('DaoTao.cong-cu-nhap.xem-truoc-dat-truot', [
+                'preview' => $preview, 'labels' => KetQuaSatHachDatTruotUpdater::LABELS,
+            ]);
+        }
+
         return view('DaoTao.cong-cu-nhap.xem-truoc-ket-qua-sat-hach', [
             'preview' => $preview,
         ]);
@@ -127,11 +143,17 @@ class NhapKetQuaSatHachController extends Controller
                 ->with('error', 'Không có học viên/môn nào cần cập nhật.');
         }
 
+        if (($preview['dich'] ?? '') === 'dat_truot') {
+            abort_unless(PhanQuyenNguoiDung::choPhepRoute('daotao.pdt.bc.ti-le-dat-truot.store'), 403);
+        }
+
         try {
             $fullPath = Storage::disk('local')->path($storedPath);
-            $result = ($preview['dich'] ?? '') === 'cap_nhat_gplx'
-                ? (new KetQuaSatHachCapNhatGplxUpdater())->applyFromFile($fullPath)
-                : (new KetQuaSatHachThuTienUpdater())->applyFromFile($fullPath, auth()->id());
+            $result = match ($preview['dich'] ?? '') {
+                'dat_truot' => (new KetQuaSatHachDatTruotUpdater())->apply($preview['rows']),
+                'cap_nhat_gplx' => (new KetQuaSatHachCapNhatGplxUpdater())->applyFromFile($fullPath),
+                default => (new KetQuaSatHachThuTienUpdater())->applyFromFile($fullPath, auth()->id()),
+            };
         } catch (Throwable $e) {
             return redirect()
                 ->route('daotao.pdt.cong-cu-nhap.nhap-ket-qua-sat-hach.preview')
