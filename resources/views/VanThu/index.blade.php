@@ -28,10 +28,18 @@
 @endphp
 <div class="card card-panel">
     <div class="card-header d-flex align-items-center justify-content-between">
-        <span>Sổ {{ mb_strtolower($title) }} ({{ $rows->total() }})</span>
+        <span>{{ $trash ? 'Thùng rác' : 'Sổ' }} {{ mb_strtolower($title) }} ({{ $rows->total() }})</span>
+        <div>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ route($prefix.($trash ? 'index' : 'trash')) }}">{{ $trash ? 'Quay lại sổ' : 'Thùng rác' }}</a>
+        @unless ($trash)
         <a class="btn btn-primary btn-sm" href="{{ route($prefix.'create') }}">+ Thêm công văn</a>
+        @endunless
+        </div>
     </div>
     <div class="card-body">
+        @if ($errors->any())
+            <div class="alert alert-danger">{{ $errors->first() }}</div>
+        @endif
         @if (session('vanthu'))
             <div class="alert alert-success">{{ session('vanthu') }}</div>
         @endif
@@ -57,7 +65,7 @@
             @endforeach
             <div class="col-md-auto mb-2">
                 <button class="btn btn-primary">Lọc</button>
-                <a class="btn btn-light" href="{{ route($prefix.'index') }}">Bỏ lọc</a>
+                <a class="btn btn-light" href="{{ url()->current() }}">Bỏ lọc</a>
             </div>
         </form>
         <table class="table vt-register mb-3">
@@ -81,7 +89,12 @@
                     <tr class="vt-entry">
                         <td class="text-muted">{{ $rows->firstItem() + $loop->index }}</td>
                         <td>
+                            @if ($trash)
+                                <strong>{{ $item->SoKyHieu }}</strong>
+                                <small>Đã xóa {{ \Carbon\Carbon::parse($item->NgayXoa)->format('d/m/Y H:i') }}</small>
+                            @else
                             <a class="font-weight-bold" href="{{ route($prefix.'edit', $item->Id) }}">{{ $item->SoKyHieu }}</a>
+                            @endif
                             <small>{{ $formatDate($item->NgayBanHanh) }}</small>
                         </td>
                         <td class="vt-main">
@@ -104,13 +117,21 @@
                                     data-target="#vt-{{ $item->Id }}" aria-expanded="false" aria-controls="vt-{{ $item->Id }}">
                                 Chi tiết @if (count($attachments)) · {{ count($attachments) }} tệp @endif
                             </button>
+                            <a class="d-block mb-1" href="{{ route($prefix.'history', $item->Id) }}">Lịch sử</a>
+                            @if ($trash)
+                                <form method="post" action="{{ route($prefix.'restore', $item->Id) }}">
+                                    @csrf
+                                    <button class="btn btn-outline-success btn-sm">Khôi phục</button>
+                                </form>
+                            @else
                             <a class="btn btn-outline-primary btn-sm" href="{{ route($prefix.'edit', $item->Id) }}">Sửa</a>
                             <form class="d-inline" method="post" action="{{ route($prefix.'destroy', $item->Id) }}"
-                                  onsubmit="return confirm('Xóa công văn này khỏi sổ?')">
+                                  onsubmit="return confirm('Chuyển công văn này vào thùng rác?')">
                                 @csrf
                                 @method('DELETE')
                                 <button class="btn btn-outline-danger btn-sm">Xóa</button>
                             </form>
+                            @endif
                         </td>
                     </tr>
                     <tr>
@@ -128,10 +149,14 @@
                                     <div class="col-md-4">
                                         <strong>Tệp đính kèm</strong>
                                         @forelse ($attachments as $file)
+                                            @if ($trash)
+                                                <span class="d-block">{{ $file->TenTep }}</span>
+                                            @else
                                             <a class="d-block mt-1" href="{{ route($prefix.'download', [$item->Id, $file->Id]) }}">
                                                 <span class="badge badge-light">{{ $file->Nhom === 'scan' ? 'Scan' : 'Tài liệu' }}</span>
                                                 {{ $file->TenTep }}
                                             </a>
+                                            @endif
                                         @empty
                                             <small>Chưa có tệp</small>
                                         @endforelse

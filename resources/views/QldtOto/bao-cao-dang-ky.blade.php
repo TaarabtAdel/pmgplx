@@ -160,7 +160,15 @@
     }
 
     ngayBaoCao?.addEventListener('change', updateNamPreview);
-    maKh?.addEventListener('change', fillFromKhoa);
+    if (maKh && window.jQuery?.fn?.select2) {
+        jQuery(maKh).select2({
+            width: '100%',
+            placeholder: '— Chọn khoá —',
+            language: { noResults: () => 'Không tìm thấy khoá' }
+        }).on('change', fillFromKhoa);
+    } else {
+        maKh?.addEventListener('change', fillFromKhoa);
+    }
     updateNamPreview();
 })();
 </script>

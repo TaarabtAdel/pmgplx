@@ -9,16 +9,17 @@
         @if ($item)
             @method('PUT')
         @endif
-        @if ($errors->any())
-            <div class="alert alert-danger">{{ $errors->first() }}</div>
-        @endif
         <div class="row">
             @foreach ($fields as $key => [$label, $type, $rule])
                 @php
-                    $value = old($key, $item->$key ?? '');
+                    $value = old($key, $item->$key ?? $defaults[$key] ?? '');
+                    $width = $type === 'textarea' ? 'col-12' : 'col-md-6';
+                    if (!$item && in_array($key, ['So', 'KyHieu', 'SoBan'], true)) {
+                        $width = 'col-md-4';
+                    }
                     $required = str_starts_with($rule, 'required');
                 @endphp
-                <div class="form-group {{ $type === 'textarea' ? 'col-12' : 'col-md-6' }}">
+                <div class="form-group {{ $width }}">
                     <label for="{{ $key }}">{{ $label }} @if ($required)<span class="text-danger">*</span>@endif</label>
                     @if ($type === 'textarea')
                         <textarea class="form-control" name="{{ $key }}" id="{{ $key }}" rows="3" @required($required)>{{ $value }}</textarea>
@@ -32,10 +33,13 @@
                         <input class="form-control" name="{{ $key }}" id="{{ $key }}" type="{{ $type }}"
                             value="{{ $type === 'date' ? substr($value, 0, 10) : $value }}" @required($required)
                             @if ($key === 'So') placeholder="Ví dụ 001" @endif
+                            @if ($key === 'So' && !$item)
+                                inputmode="numeric" pattern="[0-9]+" maxlength="100"
+                                oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                            @endif
                             @if ($key === 'KyHieu') placeholder="Ví dụ CV-ML" @endif
                             @if ($type === 'number') min="1" max="999999" @endif>
                     @endif
-                    @error($key)<small class="text-danger">{{ $message }}</small>@enderror
                 </div>
             @endforeach
         </div>

@@ -650,6 +650,9 @@ foreach (['den', 'di'] as $loai) {
         ->controller(\App\Http\Controllers\CongVanController::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('/thung-rac', 'index')->name('trash');
+            Route::get('/{id}/lich-su', 'history')->whereNumber('id')->name('history');
+            Route::post('/{id}/khoi-phuc', 'restore')->whereNumber('id')->name('restore');
             Route::get('/them', 'form')->name('create');
             Route::post('/', 'save')->name('store');
             Route::get('/{id}/sua', 'form')->whereNumber('id')->name('edit');

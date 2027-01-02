@@ -26,10 +26,11 @@ class CongVanController extends Controller
         $prefix = "vanthu.$loai.";
         $title = $den ? 'Công văn đến' : 'Công văn đi';
         $statuses = $den ? ['Mới nhận', 'Đang xử lý', 'Đã hoàn thành'] : ['Chờ chuyển', 'Đã chuyển', 'Đã ký nhận'];
+        $numberRule = $request->route('id') === null ? 'regex:/^[0-9]+$/D' : 'not_regex:~/~';
         $fields = ($den ? [
             'SoKyHieu' => ['Số, ký hiệu văn bản', 'text', 'required|string|max:100'],
         ] : [
-            'So' => ['Số', 'text', 'required|string|max:100|not_regex:~/~'],
+            'So' => ['Số', 'text', "required|string|max:100|$numberRule"],
             'KyHieu' => ['Ký hiệu văn bản', 'text', 'nullable|string|max:100'],
         ]) + [
             'NgayBanHanh' => ['Ngày ban hành', 'date', 'required|date_format:Y-m-d'],
@@ -42,9 +43,9 @@ class CongVanController extends Controller
             'HanXuLy' => ['Hạn xử lý', 'date', 'nullable|date_format:Y-m-d'],
         ] : [
             'NguoiLap' => ['Người lập', 'text', 'nullable|string|max:255'],
-            'NoiDung' => ['Tên loại và trích yếu nội dung văn bản', 'textarea', 'required|string|max:10000'],
+            'NoiDung' => ['Tên loại và trích yếu nội dung văn bản', 'textarea', 'nullable|string|max:10000'],
             'NguoiKy' => ['Người ký', 'text', 'nullable|string|max:255'],
-            'NoiNhan' => ['Nơi nhận văn bản', 'textarea', 'required|string|max:5000'],
+            'NoiNhan' => ['Nơi nhận văn bản', 'textarea', 'nullable|string|max:5000'],
             'DonViLuu' => ['Đơn vị nhận bản lưu', 'text', 'nullable|string|max:255'],
             'SoBan' => ['Số lượng bản', 'number', 'nullable|integer|min:1|max:999999'],
             'NgayChuyen' => ['Ngày chuyển', 'date', 'nullable|date_format:Y-m-d'],
@@ -57,10 +58,10 @@ class CongVanController extends Controller
         return compact('loai', 'prefix', 'title', 'statuses', 'fields');
     }
 
-    private function records(string $loai)
+    private function records(string $loai, bool $trash = false)
     {
         return DB::connection('sqlsrv_manhlinh')->table('CongVan')
-            ->where('Loai', $loai)->whereNull('NgayXoa');
+            ->where('Loai', $loai)->whereNull('NgayXoa', 'and', $trash);
     }
 
     public function index(Request $request)
@@ -73,7 +74,8 @@ class CongVanController extends Controller
             'to' => 'nullable|date_format:Y-m-d',
         ]);
         $date = $meta['loai'] === 'den' ? 'NgayNhan' : 'NgayBanHanh';
-        $query = $this->records($meta['loai']);
+        $trash = $request->routeIs($meta['prefix'].'trash');
+        $query = $this->records($meta['loai'], $trash);
         if (isset($filter['q'])) {
             $term = '%'.strtr($filter['q'], ['[' => '[[]', '%' => '[%]', '_' => '[_]']).'%';
             $query->where(function ($query) use ($meta, $term) {
@@ -97,12 +99,77 @@ class CongVanController extends Controller
         if (isset($filter['to'])) {
             $query->where($date, '<=', $filter['to']);
         }
-        $rows = $query->orderByDesc($date)->orderByDesc('Id')->paginate(20)->withQueryString();
+        $rows = $query->orderByDesc($trash ? 'NgayXoa' : $date)->orderByDesc('Id')->paginate(20)->withQueryString();
 
         $files = $this->attachments()->whereIn('CongVanId', $rows->pluck('Id'))
             ->orderBy('Id')->get()->groupBy('CongVanId');
 
-        return view('VanThu.index', $meta + compact('rows', 'date', 'files'));
+        return view('VanThu.index', $meta + compact('rows', 'date', 'files', 'trash'));
+    }
+
+    private function numberKey(string $symbol): ?string
+    {
+        $number = trim(explode('/', $symbol, 2)[0]);
+
+        return ctype_digit($number) ? (ltrim($number, '0') ?: '0') : null;
+    }
+
+    private function nextOutgoingNumber(): string
+    {
+        $used = [];
+        $last = null;
+        foreach ($this->records('di')->orderByDesc('Id')->pluck('SoKyHieu') as $symbol) {
+            $key = $this->numberKey($symbol);
+            if ($key !== null) {
+                $last ??= trim(explode('/', $symbol, 2)[0]);
+                $used[$key] = true;
+            }
+        }
+        $next = $last ?? '000';
+        do {
+            $next = bcadd($next, '1', 0);
+        } while (isset($used[$next]));
+
+        return str_pad($next, strlen($last ?? '000'), '0', STR_PAD_LEFT);
+    }
+
+    private function checkNumber(string $symbol, ?int $id = null): void
+    {
+        $key = $this->numberKey($symbol);
+        if ($key === null) {
+            return;
+        }
+        // SQL Server uses UPDLOCK and HOLDLOCK until the surrounding transaction commits.
+        $active = $this->records('di')->lockForUpdate()->pluck('SoKyHieu', 'Id');
+        if ($id !== null && isset($active[$id]) && $this->numberKey($active[$id]) === $key) {
+            return; // Allow unrelated edits to legacy duplicates.
+        }
+        foreach ($active as $existing) {
+            if ($this->numberKey($existing) === $key) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'So' => "Số công văn $key đã được sử dụng ($existing). Vui lòng kiểm tra lại sổ công văn đi.",
+                ]);
+            }
+        }
+    }
+
+    private function logAction(int $id, string $action, array $details = []): void
+    {
+        DB::connection('sqlsrv_manhlinh')->table('CongVanLog')->insert([
+            'CongVanId' => $id, 'NguoiDungId' => auth()->id(), 'ThoiGian' => now(),
+            'HanhDong' => $action, 'ChiTiet' => json_encode($details, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        ]);
+    }
+
+    public function history(Request $request, int $id)
+    {
+        $meta = $this->register($request);
+        $db = DB::connection('sqlsrv_manhlinh');
+        $item = $db->table('CongVan')->where('Loai', $meta['loai'])->where('Id', $id)->first() ?? abort(404);
+        $logs = $db->table('CongVanLog as l')->leftJoin('NguoiDung as u', 'u.Id', '=', 'l.NguoiDungId')
+            ->where('l.CongVanId', $id)->select('l.*', 'u.Ten')->orderByDesc('l.Id')->paginate(20);
+
+        return view('VanThu.history', $meta + compact('item', 'logs'));
     }
 
     public function form(Request $request, ?int $id = null)
@@ -114,10 +181,21 @@ class CongVanController extends Controller
             [$item->So, $item->KyHieu] = array_pad(explode('/', $item->SoKyHieu, 2), 2, null);
         }
 
+        $defaults = [];
+        if (!$item && $meta['loai'] === 'di') {
+            $defaults['So'] = $this->nextOutgoingNumber();
+            $defaults['KyHieu'] = 'TTML-'.now()->year;
+            $defaults['SoBan'] = 1;
+            $fields = $meta['fields'];
+            $fields['NoiNhan'][1] = 'text';
+            $optional = array_intersect_key($fields, array_flip(['NoiNhan', 'DonViLuu']));
+            $meta['fields'] = ['So' => $fields['So'], 'KyHieu' => $fields['KyHieu'], 'SoBan' => $fields['SoBan']]
+                + array_diff_key($fields, $optional) + $optional;
+        }
         $groups = self::GROUPS;
         $files = $item ? $this->attachments()->where('CongVanId', $id)->orderBy('Id')->get()->groupBy('Nhom') : collect();
 
-        return view('VanThu.form', $meta + compact('item', 'groups', 'files'));
+        return view('VanThu.form', $meta + compact('item', 'groups', 'files', 'defaults'));
     }
 
     public function save(Request $request, ?int $id = null)
@@ -136,6 +214,7 @@ class CongVanController extends Controller
         $rules['remove'] = 'sometimes|array';
         $rules['remove.*'] = 'integer|min:1';
         $validated = $request->validate($rules, [
+            'So.regex' => 'Ô Số chỉ được nhập chữ số.',
             'So.not_regex' => 'Nhập phần sau dấu / vào ô Ký hiệu văn bản.',
             'required' => 'Vui lòng nhập :attribute.',
             'mimes' => ':attribute chỉ nhận các định dạng :values.',
@@ -145,6 +224,7 @@ class CongVanController extends Controller
         ], $labels);
         $data = array_intersect_key($validated, $meta['fields']);
         if ($meta['loai'] === 'di') {
+            $data['NoiDung'] ??= ''; // CongVan.NoiDung is NOT NULL.
             $symbol = ltrim($data['KyHieu'] ?? '', '/ ');
             $data['SoKyHieu'] = $data['So'].($symbol === '' ? '' : '/'.$symbol);
             if (mb_strlen($data['SoKyHieu']) > 100) {
@@ -173,19 +253,36 @@ class CongVanController extends Controller
             }
             $db->transaction(function () use ($id, $loai, $data, $validated, $uploads) {
                 $query = $this->records($loai);
+                if ($loai === 'di') {
+                    $this->checkNumber($data['SoKyHieu'], $id);
+                }
+                $details = [];
+                $action = $id === null ? 'Tạo mới' : 'Cập nhật';
                 if ($id !== null) {
+                    $before = (clone $query)->where('Id', $id)->lockForUpdate()->first() ?? abort(404);
                     abort_unless($query->where('Id', $id)->update([
                         'NguoiSuaId' => auth()->id(), 'NgayCapNhat' => now(),
                     ] + $data), 404);
                     if (!empty($validated['remove'])) {
-                        $this->attachments()->where('CongVanId', $id)->whereIn('Id', $validated['remove'])
-                            ->update(['NgayXoa' => now(), 'NguoiXoaId' => auth()->id()]);
+                        $removed = $this->attachments()->where('CongVanId', $id)->whereIn('Id', $validated['remove']);
+                        $details['Gỡ tệp'] = implode(', ', $removed->pluck('TenTep')->all());
+                        $removed->update(['NgayXoa' => now(), 'NguoiXoaId' => auth()->id()]);
                     }
                 } else {
                     $id = $query->insertGetId($data + [
                         'Loai' => $loai, 'NguoiTaoId' => auth()->id(), 'NgayTao' => now(),
                     ], 'Id');
                 }
+                foreach ($data as $field => $value) {
+                    $old = $before->$field ?? null;
+                    if ((string) $old !== (string) $value) {
+                        $details[$field] = ($old ?? '—').' → '.($value ?? '—');
+                    }
+                }
+                if ($uploads) {
+                    $details['Thêm tệp'] = implode(', ', array_column($uploads, 'TenTep'));
+                }
+                $this->logAction($id, $action, $details);
                 foreach ($uploads as $upload) {
                     $this->attachments()->insert(['CongVanId' => $id] + $upload);
                 }
@@ -215,9 +312,29 @@ class CongVanController extends Controller
     public function destroy(Request $request, int $id)
     {
         $meta = $this->register($request);
-        abort_unless($this->records($meta['loai'])->where('Id', $id)
-            ->update(['NgayXoa' => now(), 'NguoiSuaId' => auth()->id()]), 404);
+        DB::connection('sqlsrv_manhlinh')->transaction(function () use ($meta, $id) {
+            abort_unless($this->records($meta['loai'])->where('Id', $id)
+                ->update(['NgayXoa' => now(), 'NguoiSuaId' => auth()->id()]), 404);
+            $this->logAction($id, 'Chuyển vào thùng rác');
+        });
 
-        return redirect()->route($meta['prefix'].'index')->with('vanthu', 'Đã xóa công văn khỏi sổ.');
+        return redirect()->route($meta['prefix'].'index')->with('vanthu', 'Đã chuyển công văn vào thùng rác.');
+    }
+
+    public function restore(Request $request, int $id)
+    {
+        $meta = $this->register($request);
+        DB::connection('sqlsrv_manhlinh')->transaction(function () use ($meta, $id) {
+            $query = $this->records($meta['loai'], true)->where('Id', $id);
+            $item = (clone $query)->first() ?? abort(404);
+            if ($meta['loai'] === 'di') {
+                $this->checkNumber($item->SoKyHieu);
+            }
+            abort_unless($query->where('SoKyHieu', $item->SoKyHieu)
+                ->update(['NgayXoa' => null, 'NguoiSuaId' => auth()->id(), 'NgayCapNhat' => now()]), 404);
+            $this->logAction($id, 'Khôi phục');
+        });
+
+        return redirect()->route($meta['prefix'].'trash')->with('vanthu', 'Đã khôi phục công văn.');
     }
 }
